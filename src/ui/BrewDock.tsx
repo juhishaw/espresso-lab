@@ -3,6 +3,7 @@ import { enableSound } from '../audio/hiss';
 import { useT } from '../i18n/useT';
 import { blendOf, GRADES, MAX_SPICES, METHOD_IDS, METHODS, SPICE_IDS, SPICES, type Run } from '../model/brew';
 import { beginBrew, chooseMethod, closeBrewBar, finishStep, setAuto, startStep, stepNow, toggleSpice, useBrew } from '../store/useBrew';
+import { useHost } from '../store/useHost';
 import { useLab } from '../store/useLab';
 import { useOrder } from '../store/useOrder';
 import { Icon } from './icons';
@@ -16,6 +17,7 @@ export function BrewDock() {
   const lang = useLab((s) => s.lang);
   const brew = useBrew();
   const { method, step: at, auto, busy, result, spices } = brew;
+  const { chill, name } = useHost();
   const blend = blendOf(spices);
   const spec = METHODS[method];
   const step = stepNow(brew);
@@ -28,16 +30,27 @@ export function BrewDock() {
         {step && (
           <p className="flex items-center gap-3 text-soft">
             <span className="steady">{t('stepOf', { n: at + 1, total: spec.steps.length })}</span>
-            <button className="link" onClick={() => chooseMethod(method)}>{t('leaveBrew')}</button>
+            {!chill && <button className="link" onClick={() => chooseMethod(method)}>{t('leaveBrew')}</button>}
           </p>
         )}
       </div>
       <div className="flex flex-col gap-3 @3xl:grid @3xl:grid-cols-[minmax(0,1fr)_14rem] @3xl:items-end @3xl:gap-6">
         <div key={at} className="rise min-w-0">
-          {at < 0 ? <Choose /> : step ? <Work /> : result && <Verdict title={blend ? blend.name[lang] : spec.name[lang]} score={result.score}>{(result.tip ?? spec.tastes)[lang]} {blend?.adds[lang]}</Verdict>}
+          {at < 0 ? <Choose /> : step ? <Work /> : chill ? (
+            <div className="space-y-1 leading-snug">
+              {blend && <p className="text-xl font-semibold">{blend.name[lang]}</p>}
+              <p>{spec.tastes[lang]} {blend?.adds[lang]}</p>
+              <p className="text-soft">{name ? t('nextCupName', { name }) : t('nextCup')}</p>
+            </div>
+          ) : result && <Verdict title={blend ? blend.name[lang] : spec.name[lang]} score={result.score}>{(result.tip ?? spec.tastes)[lang]} {blend?.adds[lang]}</Verdict>}
         </div>
         <div className="moves flex gap-2 @3xl:static @3xl:m-0 @3xl:flex-col-reverse @3xl:bg-transparent @3xl:p-0">
-          {at < 0 ? (
+          {chill ? (
+            <>
+              <button className="button-primary flex-1 px-3! @3xl:flex-none" onClick={() => setAuto(false)}>{t('letMeTry')}</button>
+              <button className="button-quiet flex-1 px-3! leading-tight @3xl:flex-none" onClick={closeBrewBar}>{t('leaveChill')}</button>
+            </>
+          ) : at < 0 ? (
             <>
               <button className="button-primary flex-1 px-3! @3xl:flex-none" onClick={() => beginBrew(false)}>{t('byHand')}</button>
               <button className="button-quiet flex-1 px-3! @3xl:flex-none" onClick={() => beginBrew(true)}>{t('autoPilot')}</button>

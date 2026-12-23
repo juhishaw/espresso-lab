@@ -192,6 +192,16 @@
   }
   .button-quiet:hover { background: var(--raised); }
 
+  .name-field {
+    min-height: 3rem;
+    padding-inline: 0.875rem;
+    border-radius: 4px;
+    border: 1px solid var(--line);
+    background: var(--raised);
+    font-size: 1.125rem;
+  }
+  .name-field::placeholder { color: var(--ink-soft); opacity: 1; }
+
   /* A choice in a list or grid. Selection shows as a border and a mark, never colour alone. */
   .option {
     position: relative;

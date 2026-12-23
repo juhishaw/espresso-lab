@@ -5,6 +5,7 @@ import { Quaternion, Vector3, type Group } from 'three';
 import { stage } from '../store/director';
 import { guestAt, isServed, useGuest } from '../store/useGuest';
 import { useBrew } from '../store/useBrew';
+import { useHost } from '../store/useHost';
 import { useOrder } from '../store/useOrder';
 import { bubble, guest } from './guestSpot';
 import { aimEyes, Arm, blink, clamp, damp, Head, moveArm, SHOULDER, Torso, type Mood } from './Person';
@@ -41,7 +42,8 @@ export function Customer({ calm }: { calm: boolean }) {
     const { visit, reaction, talk: line } = useGuest.getState();
     const served = isServed(order);
     // They wait for the close-up of the cup to finish before stepping in.
-    const wanted = visit === shown && (order.station === 'drink' || (served && stage.action !== 'serve' && !(order.closeUp && !guest.here)));
+    const arriving = useHost.getState().stage !== 'in';
+    const wanted = !arriving && visit === shown && (order.station === 'drink' || (served && stage.action !== 'serve' && !(order.closeUp && !guest.here)));
     const corner = stage.corner;
     const goal = wanted ? COUNTER : AWAY;
     const [gx, gz] = [goal.x + corner, goal.z];
@@ -123,7 +125,7 @@ export function Customer({ calm }: { calm: boolean }) {
       const px = clamp((v.at.x * 0.5 + 0.5) * size.width - w * 0.35, 12, size.width - w - 12);
       const py = clamp((0.5 - v.at.y * 0.5) * size.height - h - 10, size.height <= 640 && size.width < 1024 ? 12 : 64, size.height * 0.5);
       bubble.el.style.transform = `translate(${px.toFixed(1)}px, ${py.toFixed(1)}px)`;
-      bubble.el.style.opacity = near ? '1' : '0';
+      bubble.el.style.opacity = near || arriving ? '1' : '0';
     }
   });
 

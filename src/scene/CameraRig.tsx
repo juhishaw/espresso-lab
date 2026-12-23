@@ -9,6 +9,7 @@ import { MathUtils, Spherical, Vector3, type PerspectiveCamera } from 'three';
 import { DRINKS } from '../model/drinks';
 import { useAction, type Action } from '../store/director';
 import { stepNow, useBrew } from '../store/useBrew';
+import { useHost } from '../store/useHost';
 import { useLab } from '../store/useLab';
 import { useOrder } from '../store/useOrder';
 import { onCamera } from './cameraCommands';
@@ -21,6 +22,8 @@ interface View {
   phi: number;
 }
 const VIEWS = {
+  /** Face to face, for the welcome. */
+  hello: { target: [2.85, 6.3, -1.6], radius: 15.5, theta: 0.1, phi: 1.42 },
   /** Side on, so both the guest and the barista are in the frame. */
   guest: { target: [2.7, 5.5, 2.4], radius: 23, theta: 0.98, phi: 1.36 },
   guestArt: { target: [25.7, 5.5, 2.4], radius: 23, theta: 0.98, phi: 1.36 },
@@ -53,6 +56,8 @@ function useView(): keyof typeof VIEWS {
   const phase = useLab((s) => s.phase);
   const spec = DRINKS[drink];
   const brew = useBrew();
+  const arriving = useHost((s) => s.stage !== 'in');
+  if (arriving) return 'hello';
   if (brew.active) {
     const step = stepNow(brew);
     if (!step) return brew.step < 0 ? 'brew' : 'brewCup';

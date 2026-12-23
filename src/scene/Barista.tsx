@@ -9,6 +9,7 @@ import { DRINKS } from '../model/drinks';
 import { stage } from '../store/director';
 import { liveMilk } from '../store/milkRunner';
 import { useGuest } from '../store/useGuest';
+import { useHost } from '../store/useHost';
 import { useOrder } from '../store/useOrder';
 import { hands, OPEN, poseFor, sample, type Vec } from './poses';
 import { guest } from './guestSpot';
@@ -29,7 +30,7 @@ export function Barista({ calm }: { calm: boolean }) {
   const headRef = useRef<Group>(null);
   const eyes = useRef<Group>(null);
   const arms = { right: useRef<Group>(null), left: useRef<Group>(null) };
-  const mind = useRef({ x: 2.85, speed: 0, turn: 0, lean: 0, yaw: 0, pitch: 0.4, stride: 0, clock: 0, lid: 0.3, nextBlink: 2 });
+  const mind = useRef({ x: 2.85, speed: 0, turn: 0, lean: 0, yaw: 0, pitch: 0.4, stride: 0, clock: 0, met: '', metAt: 0, lid: 0.3, nextBlink: 2 });
   const mood = useMemo<Mood>(() => ({ value: 0 }), []);
   const v = useMemo(() => ({ shoulder: new Vector3(), hand: new Vector3() }), []);
 
@@ -45,9 +46,13 @@ export function Barista({ calm }: { calm: boolean }) {
     const pose = poseFor(action, GLASS[DRINKS[drink].vessel].height, stage.target);
     const now = sample(pose.frames, time);
     // Between jobs, look up at whoever is ordering.
+    // The welcome is for you, so they look straight out.
+    const meeting = useHost.getState().stage;
+    if (meeting !== m.met) Object.assign(m, { met: meeting, metAt: m.clock });
+    const hosting = meeting !== 'in' && action === 'idle';
     const greeting = guest.here && (action === 'idle' || action === 'serve');
-    const smiling = greeting || (action === 'hand' && look3(pose.look));
-    const look: Vec = greeting ? [guest.x, 7.7, guest.z] : pose.look;
+    const smiling = hosting || greeting || (action === 'hand' && look3(pose.look));
+    const look: Vec = hosting ? [m.x + 1.4, 7.5, 13] : greeting ? [guest.x, 7.7, guest.z] : pose.look;
     mood.value = damp(mood.value, smiling ? 0.85 : 0.3, 4, dt);
     const carrying = action === 'carry';
     const shaking = action === 'shake';
@@ -82,7 +87,7 @@ export function Barista({ calm }: { calm: boolean }) {
     const settled = clamp((time - 0.4) * 4, 0, 1);
     const jugHeight = action === 'steam' && liveMilk.wand === 'swirl' ? 0.22 : 0;
     // Says hello back.
-    const waving = greeting && action === 'idle' && useGuest.getState().talk === 1 && !calm;
+    const waving = !calm && (hosting ? meeting === 'name' && m.clock - m.metAt < 3.2 : greeting && action === 'idle' && useGuest.getState().talk === 1);
     const palms = pose.palms ?? [pose.item ? 'in' : 'down', 'down'];
     const grips = pose.grip ?? [!!pose.item && !OPEN.has(pose.item), false];
 

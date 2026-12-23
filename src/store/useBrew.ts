@@ -1,9 +1,10 @@
 /** Runs a hand brew, one step at a time, for you or on auto-pilot. */
 import { create } from 'zustand';
 import { chime, foley, quiet } from '../audio/foley';
-import { judgeBrew, MAX_SPICES, METHODS, type Brewed, type MethodId, type SpiceId, type Step } from '../model/brew';
+import { judgeBrew, MAX_SPICES, METHOD_IDS, METHODS, SPICE_IDS, type Brewed, type MethodId, type SpiceId, type Step } from '../model/brew';
 import { clamp } from '../model/extraction';
 import { CORNER, perform, stage } from './director';
+import { useHost } from './useHost';
 import { useLab } from './useLab';
 
 interface BrewState {
@@ -35,6 +36,8 @@ export const live = { value: 0, time: 0, flowing: false };
 export const LEAD = 1.1;
 /** Auto-pilot leaves time to read each step. */
 const PAUSE = 2.6;
+/** Time to enjoy a finished cup before the next one, when you are only watching. */
+const SAVOUR = 9;
 
 export const stepNow = (s = useBrew.getState()): Step | undefined => METHODS[s.method].steps[s.step];
 export const brewDone = (s = useBrew.getState()) => s.step >= METHODS[s.method].steps.length;
@@ -101,7 +104,7 @@ export function startStep(): void {
   if (step.pick) {
     // Auto-pilot has its own favourite. You can move on with or without one.
     const { auto, spices, method } = useBrew.getState();
-    if (auto && !spices.length) return toggleSpice(METHODS[method].spice);
+    if (auto && !spices.length) return toggleSpice(useHost.getState().chill ? SPICE_IDS[Math.floor(Math.random() * SPICE_IDS.length)]! : METHODS[method].spice);
     useBrew.setState((s) => ({ step: s.step + 1 }));
     if (auto) autoNext();
     return;
@@ -145,19 +148,34 @@ export function finishStep(): void {
   Object.assign(live, { value: 0, time: 0 });
   perform('hand');
   if (s.auto && !last) autoNext();
+  if (last && useHost.getState().chill) after(SAVOUR, nextCup);
 }
 
-function autoNext(): void {
+function after(seconds: number, then: () => void): void {
   let wait = 0;
   loop((dt) => {
     wait += dt;
-    if (wait < PAUSE) return true;
-    startStep();
+    if (wait < seconds) return true;
+    then();
     return false;
   });
 }
+const autoNext = () => after(PAUSE, startStep);
+
+function nextCup(): void {
+  const { method } = useBrew.getState();
+  chooseMethod(METHOD_IDS[(METHOD_IDS.indexOf(method) + 1) % METHOD_IDS.length]!);
+  beginBrew(true);
+}
+/** Sit back: the barista works through the brewers until you say otherwise. */
+export function startChill(): void {
+  if (!useBrew.getState().active) openBrewBar();
+  useHost.setState({ stage: 'in', chill: true });
+  beginBrew(true);
+}
 
 export function setAuto(auto: boolean): void {
+  if (!auto) useHost.setState({ chill: false });
   useBrew.setState({ auto });
   const { busy, step, method } = useBrew.getState();
   if (auto) {
@@ -192,6 +210,7 @@ export function openBrewBar(): void {
 }
 export function closeBrewBar(): void {
   hold();
+  useHost.setState({ chill: false });
   useLab.getState().setRecipe({ bean: espressoBean });
   stage.corner = stage.from = CORNER.main;
   useBrew.setState({ active: false, step: -1, busy: false, auto: false, result: null });

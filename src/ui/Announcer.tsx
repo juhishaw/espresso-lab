@@ -6,6 +6,8 @@ import { guestAt, useGuest } from '../store/useGuest';
 import { METHODS } from '../model/brew';
 import { stepNow, useBrew } from '../store/useBrew';
 import { useOrder } from '../store/useOrder';
+import { useHost } from '../store/useHost';
+import { useHello } from './Intro';
 import { useLab } from '../store/useLab';
 
 /** Tells screen reader users about milestones only, not every tenth of a second. */
@@ -21,8 +23,11 @@ export function Announcer() {
 
   const { visit, order, reaction } = useGuest();
   const brew = useBrew();
+  const hello = useHello();
+  const arriving = useHost((s) => s.stage !== 'in');
   let message = '';
-  if (brew.active) {
+  if (arriving) message = hello;
+  else if (brew.active) {
     const step = stepNow(brew);
     if (step) message = `${step.name[lang]}. ${step.why[lang]}`;
     else if (brew.result) message = `${t('servedTitle', { drink: METHODS[brew.method].name[lang] })} ${t('score')} ${brew.result.score}. ${(brew.result.tip ?? METHODS[brew.method].tastes)[lang]}`;
