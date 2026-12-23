@@ -19,7 +19,9 @@ React 19, TypeScript, Vite, React Three Fiber, Tailwind CSS 4 and Zustand. Every
 
 **[Play it in your browser](https://juhishaw.github.io/espresso-lab/)**
 
-![A customer orders a cappuccino from the barista](media/screenshot-shot.jpg)
+![The opening film: a tiny barista grinds coffee while beans jump out of the hopper](media/screenshot-intro.jpg)
+
+![Pulling a shot: the giant bean opens as the coffee nears its sweet zone](media/screenshot-shot.jpg)
 
 ## Setup
 
@@ -100,7 +102,7 @@ For milk drinks, the final score is 65% shot and 35% milk.
 
 ## How latte art works
 
-![The customer tastes a latte with a rosetta and leaves a tip](media/screenshot-latte.jpg)
+![The verdict: a customer gives a cappuccino with a heart five out of five](media/screenshot-latte.jpg)
 
 [`src/latte/milkSim.ts`](src/latte/milkSim.ts) uses the equation behind paper marbling. A drop of milk with radius `r` landing at `c` pushes every point `p` outward, preserving area:
 
