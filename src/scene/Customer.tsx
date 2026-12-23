@@ -28,7 +28,7 @@ export function Customer({ calm }: { calm: boolean }) {
   const arms = { right: useRef<Group>(null), left: useRef<Group>(null) };
   const { camera, size } = useThree();
   const mood = useMemo<Mood>(() => ({ value: 0 }), []);
-  const m = useRef({ x: AWAY.x, z: AWAY.z, turn: STANCE, speed: 0, stride: 0, clock: 0, lid: 0, nextBlink: 1.5, since: 0, hands: { right: new Vector3(-1.9, 0.5, 1), left: new Vector3(1.9, 0.5, 1) } }).current;
+  const m = useRef({ x: AWAY.x, z: AWAY.z, turn: STANCE, speed: 0, stride: 0, clock: 0, lid: 0, nextBlink: 1.5, since: 0, said: 0, hands: { right: new Vector3(-1.9, 0.5, 1), left: new Vector3(1.9, 0.5, 1) } }).current;
   const v = useMemo(() => ({ shoulder: new Vector3(), hand: new Vector3(), facing: new Quaternion(), up: new Vector3(0, 1, 0), at: new Vector3() }), []);
 
   useFrame((_, delta) => {
@@ -38,7 +38,7 @@ export function Customer({ calm }: { calm: boolean }) {
     root.current.visible = !away;
     if (away) return;
     const order = useOrder.getState();
-    const { visit, reaction } = useGuest.getState();
+    const { visit, reaction, talk: line } = useGuest.getState();
     const served = isServed(order);
     // They wait for the close-up of the cup to finish before stepping in.
     const wanted = visit === shown && (order.station === 'drink' || (served && stage.action !== 'serve' && !(order.closeUp && !guest.here)));
@@ -95,24 +95,30 @@ export function Customer({ calm }: { calm: boolean }) {
     aimEyes(eyes.current, gaze, blink(m, gaze, calm, dt));
 
     v.facing.setFromAxisAngle(v.up, m.turn);
-    const gesture = !served && near && t > 0.2 && t < 3 ? Math.sin(t * 4.2) * 0.35 + 1 : 0;
+    const hello = !served && near && line === 0 && !calm;
+    // Explains the order with one hand.
+    if (line < 2) m.said = 0;
+    else m.said += dt;
+    const gesture = !served && near && !calm && line === 2 && m.said > 0.2 && m.said < 3 ? Math.sin(m.said * 4.2) * 0.35 + 1 : 0;
     for (const side of ['right', 'left'] as const) {
       const s = side === 'right' ? -1 : 1;
       // Body space: x across, y up, z ahead. At their sides, on the counter, or waving an idea along.
       const swingArm = Math.sin(m.stride) * s * walking * 1.1;
       if (walking > 0.5 || !near) v.hand.set(s * 2.35, -0.55, 0.3 + swingArm);
       else if (served) v.hand.set(s * 1.45, 1.05, 3.1);
+      else if (hello && s < 0) v.hand.set(-2.55 + Math.sin(m.clock * 9) * 0.3, 7, 1.3);
       else v.hand.set(s * (1.5 + 0.25 * gesture * (s < 0 ? 1 : 0)), 0.75 + (s < 0 ? gesture * 2.6 : 0), 2.9);
       m.hands[side].lerp(v.hand, calm ? 1 : 1 - Math.exp(-7 * dt));
       v.hand.copy(m.hands[side]);
       body.current.localToWorld(v.hand);
       v.shoulder.set(s * SHOULDER.x, SHOULDER.y, SHOULDER.z).applyMatrix4(body.current.matrixWorld);
-      moveArm(arms[side].current, v.shoulder, v.hand, { side, palm: near && walking < 0.5 && !(gesture && s < 0) ? 'down' : 'in', grip: false, facing: v.facing, ease: calm ? 1 : 1 - Math.exp(-12 * dt) });
+      moveArm(arms[side].current, v.shoulder, v.hand, { side, palm: near && walking < 0.5 && !(gesture && s < 0) ? 'down' : 'in', grip: false, wave: hello && s < 0, facing: v.facing, ease: calm ? 1 : 1 - Math.exp(-12 * dt) });
     }
 
     // Speech bubble: above the head, but always fully on screen.
     if (bubble.el) {
-      v.at.set(m.x, 9.6 * person.size, m.z).project(camera);
+      if (bubble.from === 'barista') v.at.set(corner + 2.85, 9.7, -2.9).project(camera);
+      else v.at.set(m.x, 9.6 * person.size, m.z).project(camera);
       const { offsetWidth: w, offsetHeight: h } = bubble.el;
       const px = clamp((v.at.x * 0.5 + 0.5) * size.width - w * 0.35, 12, size.width - w - 12);
       const py = clamp((0.5 - v.at.y * 0.5) * size.height - h - 10, size.height <= 640 && size.width < 1024 ? 12 : 64, size.height * 0.5);

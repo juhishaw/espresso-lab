@@ -8,8 +8,9 @@ import { Vector3, type Group } from 'three';
 import { DRINKS } from '../model/drinks';
 import { stage } from '../store/director';
 import { liveMilk } from '../store/milkRunner';
+import { useGuest } from '../store/useGuest';
 import { useOrder } from '../store/useOrder';
-import { hands, poseFor, sample, type Vec } from './poses';
+import { hands, OPEN, poseFor, sample, type Vec } from './poses';
 import { guest } from './guestSpot';
 import { aimEyes, Arm, blink, clamp, damp, Head, moveArm, SHOULDER, Torso, type Mood } from './Person';
 import { useFigure } from './useFigure';
@@ -80,12 +81,15 @@ export function Barista({ calm }: { calm: boolean }) {
     const [bob, circle, speed] = calm ? [0, 0, 0] : (pose.busy ?? [0, 0, 0]);
     const settled = clamp((time - 0.4) * 4, 0, 1);
     const jugHeight = action === 'steam' && liveMilk.wand === 'swirl' ? 0.22 : 0;
+    // Says hello back.
+    const waving = greeting && action === 'idle' && useGuest.getState().talk === 1 && !calm;
     const palms = pose.palms ?? [pose.item ? 'in' : 'down', 'down'];
-    const grips = pose.grip ?? [!!pose.item, false];
+    const grips = pose.grip ?? [!!pose.item && !OPEN.has(pose.item), false];
 
     (['right', 'left'] as const).forEach((side, i) => {
       const s = side === 'right' ? -1 : 1;
-      const to = now[side];
+      const wave = waving && side === 'right';
+      const to: Vec = wave ? [m.x - 2.7 + Math.sin(m.clock * 9) * 0.3, 7.1, -1.6] : now[side];
       const moves = side === 'right' || shaking;
       const goal: Vec = [
         to[0] + (moves ? settled * circle * Math.cos(m.clock * speed) : 0),
@@ -98,7 +102,7 @@ export function Barista({ calm }: { calm: boolean }) {
 
       v.shoulder.set(s * SHOULDER.x, SHOULDER.y, SHOULDER.z).applyMatrix4(body.current!.matrixWorld);
       v.hand.fromArray(h);
-      moveArm(arms[side].current, v.shoulder, v.hand, { side, palm: palms[i]!, grip: !!grips[i], ease: calm ? 1 : 1 - Math.exp(-16 * dt) });
+      moveArm(arms[side].current, v.shoulder, v.hand, { side, palm: palms[i]!, grip: !!grips[i], wave, roll: side === 'right' && palms[0] === 'in' ? hands.tilt : 0, ease: calm ? 1 : 1 - Math.exp(-16 * dt) });
       // An out-of-reach hand is pulled back, along with what it holds.
       v.hand.toArray(h);
     });

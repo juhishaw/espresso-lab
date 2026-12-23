@@ -34,6 +34,9 @@ export interface Pose {
   frames: Frame[];
 }
 
+/** Things held flat against an open palm. Everything else has a handle to close the hand around. */
+export const OPEN: ReadonlySet<Item | undefined> = new Set<Item>(['bag', 'shot', 'jar', 'tumbler', 'shaker', 'vessel']);
+
 /** Fixed places on the bar. */
 export const SPOT = {
   bar: [-3.4, 0, 0] as Vec,
@@ -51,12 +54,12 @@ export const SPOT = {
 
 const REST = { right: [1.35, 0.75, -0.55] as Vec, left: [4.35, 0.75, -0.55] as Vec, x: 2.85 };
 const LEFT_REST: Vec = [4.2, 0.75, -0.4];
-const pourFrom = (height: number, tilt: number, end: number): Frame[] => [
+const pourFrom = (height: number, tilt: number, end: number, dx = 0): Frame[] => [
   { t: 0, ...REST },
-  { t: 0.7, right: [1.25, height + 0.9, 1.15], left: [3.75, 0.9, 0.8], x: 2.8, tilt: 0 },
-  { t: 1, right: [1.45, height + 1.2, 1.15], left: [3.7, 0.9, 0.8], x: 2.8, tilt },
-  { t: end - 0.7, right: [1.45, height + 1.1, 1.15], left: [3.7, 0.9, 0.8], x: 2.8, tilt: tilt * 1.15 },
-  { t: end - 0.35, right: [1.3, height + 0.7, 1.1], left: [3.8, 0.9, 0.7], x: 2.85, tilt: 0 },
+  { t: 0.7, right: [1.25 + dx, height + 0.9, 1.15], left: [3.75, 0.9, 0.8], x: 2.8, tilt: 0 },
+  { t: 1, right: [1.45 + dx, height + 1.2, 1.15], left: [3.7, 0.9, 0.8], x: 2.8, tilt },
+  { t: end - 0.7, right: [1.45 + dx, height + 1.1, 1.15], left: [3.7, 0.9, 0.8], x: 2.8, tilt: tilt * 1.15 },
+  { t: end - 0.35, right: [1.3 + dx, height + 0.7, 1.1], left: [3.8, 0.9, 0.7], x: 2.85, tilt: 0 },
   { t: end, ...REST },
 ];
 
@@ -146,9 +149,9 @@ function localPose(action: Action, rim: number, target: number): Pose {
       return { look: [-3.2, 1.8, 0.2], frames: [{ t: 0, right: [0.1, 0.75, 0.1], left: [3.1, 0.75, -0.5], x: 1.5 }] };
     case 'steam':
       // Left hand on the handle, right palm against the side to feel the heat.
-      return { item: 'pitcher', palms: ['in', 'in'], grip: [false, true], look: [-0.15, 1.8, -0.5], frames: [{ t: 0, right: [-0.8, 1.3, -0.5], left: [0.72, 1.52, -0.6], x: 1.45 }] };
+      return { item: 'pitcher', palms: ['in', 'in'], grip: [false, true], look: [-0.15, 1.8, -0.5], frames: [{ t: 0, right: [-0.8, 1.3, -0.5], left: [0.95, 1.52, -0.6], x: 1.45 }] };
     case 'whisk':
-      return { item: 'whisk', palms: ['in', 'in'], grip: [true, false], look: [1.2, 1.2, 1], busy: [0.05, 0.1, 9], frames: [{ t: 0, right: [1.1, 3.1, 0.9], left: [2.1, 1.0, 0.9], x: 2.1 }] };
+      return { item: 'whisk', palms: ['in', 'in'], grip: [true, false], look: [1.2, 1.2, 1], busy: [0.05, 0.1, 9], frames: [{ t: 0, right: [0.85, 3.1, 0.8], left: [2.1, 1.0, 0.9], x: 2.1 }] };
     case 'pump': {
       const [x, , z] = SPOT.syrup(target);
       const up: Vec = [x - 0.25, 3.35, z - 0.15];
@@ -179,19 +182,19 @@ function localPose(action: Action, rim: number, target: number): Pose {
         ],
       };
     case 'water':
-      return { item: 'kettle', look: drink, pour: [1, 2], frames: pourFrom(rim + 0.5, 0.75, 2.6) };
+      return { item: 'kettle', look: drink, pour: [1, 2], frames: pourFrom(rim + 1, 0.75, 2.6, -1.15) };
     case 'tonic':
       return { item: 'bottle', look: drink, pour: [1, 2], frames: pourFrom(rim + 0.3, 1.75, 2.6) };
     case 'milk':
-      return { item: 'jug', look: drink, pour: [1, 2.15], frames: pourFrom(rim + 0.2, 1, 2.8) };
+      return { item: 'jug', look: drink, pour: [1, 2.15], frames: pourFrom(rim + 0.35, 1, 2.8, -0.15) };
     case 'espresso':
       return { item: 'shot', look: drink, pour: [1, 1.95], frames: pourFrom(rim + 0.1, 1.15, 2.6) };
     case 'foam':
-      return { item: 'spoon', look: drink, pour: [1, 1.7], frames: pourFrom(rim + 0.1, 0.8, 2.4) };
+      return { item: 'spoon', look: drink, pour: [1, 1.7], frames: pourFrom(rim + 0.1, 0.8, 2.4, -0.2) };
     case 'art': {
       // The jug traces the pattern: canvas up is away from us.
       const [sx, sy] = artPour.spout;
-      const over: Vec = [1.62 + sx * 0.5, rim + 0.75, 1 + sy * 0.5];
+      const over: Vec = [1.5 + sx * 0.5, rim + 0.95, 1 + sy * 0.5];
       const left: Vec = [3.65, 0.9, 1.1];
       return {
         item: 'jug', look: [2.7, rim, 1], pour: [1, 6],
@@ -207,7 +210,7 @@ function localPose(action: Action, rim: number, target: number): Pose {
     }
     case 'shake':
       return {
-        item: 'shaker', palms: ['in', 'in'], grip: [true, true], look: [2.7, 5.2, 1.4], busy: [0.55, 0, 19],
+        item: 'shaker', palms: ['in', 'in'], grip: [false, false], look: [2.7, 5.2, 1.4], busy: [0.55, 0, 19],
         frames: [
           { t: 0, right: [1.9, 3, 1.2], left: [3.5, 3, 1.2], x: 2.8 },
           { t: 0.5, right: [2.05, 5.0, 1.5], left: [3.4, 4.4, 1.5], x: 2.8, tilt: 0.5 },

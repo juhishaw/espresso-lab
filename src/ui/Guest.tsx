@@ -1,8 +1,9 @@
 /** What the guest says, and a small ticket so you can remember it while you work. */
+import { useEffect } from 'react';
 import { useT } from '../i18n/useT';
-import { orderLine, wishNote } from '../model/customers';
+import { orderLine, welcome, wishNote } from '../model/customers';
 import { DRINKS } from '../model/drinks';
-import { bubble } from '../scene/guestSpot';
+import { bubble, guest } from '../scene/guestSpot';
 import { guestAt, isServed, useGuest } from '../store/useGuest';
 import { useLab } from '../store/useLab';
 import { useOrder } from '../store/useOrder';
@@ -10,16 +11,29 @@ import { useOrder } from '../store/useOrder';
 export function Guest() {
   const t = useT();
   const lang = useLab((s) => s.lang);
-  const { visit, order, reaction } = useGuest();
+  const { visit, order, reaction, talk } = useGuest();
   const { station, drink, built, closeUp } = useOrder();
   const served = isServed({ station, drink, built });
   const name = guestAt(visit).name[lang];
-  const says = station === 'drink' ? orderLine(order)[lang] : served && !closeUp ? reaction?.line[lang] : undefined;
+  useEffect(() => {
+    if (station !== 'drink' || talk === 2) return;
+    // Wait until they have walked up. Without 3D there is nobody to wait for.
+    let heard = 0;
+    const id = setInterval(() => {
+      if (guest.here || !document.querySelector('canvas')) heard += 0.1;
+      if (heard >= 2.2) useGuest.setState({ talk: talk === 0 ? 1 : 2 });
+    }, 100);
+    return () => clearInterval(id);
+  }, [station, talk, visit]);
+
+  const barista = station === 'drink' && talk === 1;
+  bubble.from = barista ? 'barista' : 'guest';
+  const says = station === 'drink' && talk < 2 ? (barista ? welcome(guestAt(visit).name, new Date().getHours()) : guestAt(visit).hello)[lang] : station === 'drink' ? orderLine(order)[lang] : served && !closeUp ? reaction?.line[lang] : undefined;
 
   if (says)
     return (
       <div ref={(el) => void (bubble.el = el)} className="bubble" style={{ transform: 'translate(12px, 72px)' }}>
-        <p className="text-sm font-semibold text-soft">{name}</p>
+        <p className="text-sm font-semibold text-soft">{barista ? t('barista') : name}</p>
         <p className="text-lg leading-snug">{says}</p>
       </div>
     );

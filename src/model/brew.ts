@@ -12,7 +12,7 @@ import { clamp } from './extraction';
 
 export type MethodId = 'filter' | 'moka' | 'press' | 'chemex';
 /** What the barista does with their hands. */
-export type Act = 'grind' | 'add' | 'disc' | 'pour' | 'stir' | 'wait' | 'heat' | 'press' | 'assemble' | 'serve' | 'milk' | 'pull';
+export type Act = 'grind' | 'add' | 'disc' | 'pour' | 'stir' | 'wait' | 'heat' | 'press' | 'assemble' | 'serve' | 'milk' | 'pull' | 'spice';
 export type Unit = 'g' | 's' | 'min' | 'ml' | 'pulls';
 
 export interface Run {
@@ -39,6 +39,8 @@ export interface Step {
   /** Length of a `do` step. */
   seconds?: number;
   run?: Run;
+  /** Stays open while you choose, for as long as you like. */
+  pick?: boolean;
 }
 export interface Method {
   name: Bilingual;
@@ -48,6 +50,8 @@ export interface Method {
   grade: number;
   dose: number;
   tastes: Bilingual;
+  /** What auto-pilot drops in. */
+  spice: SpiceId;
   steps: Step[];
 }
 
@@ -59,6 +63,34 @@ export const GRADES = [
   { name: b('Coarse', 'मोटा'), like: b('like sea salt', 'समुद्री नमक जैसा') },
 ] as const;
 
+export type SpiceId = 'cinnamon' | 'anise' | 'cardamom' | 'orange';
+export const SPICES: Record<SpiceId, { name: Bilingual; adds: Bilingual }> = {
+  cinnamon: { name: b('Cinnamon', 'दालचीनी'), adds: b('sweet, woody warmth', 'मीठी, लकड़ी जैसी गर्माहट') },
+  anise: { name: b('Star anise', 'चक्र फूल'), adds: b('a cool liquorice edge', 'मुलेठी जैसी ठंडक') },
+  cardamom: { name: b('Cardamom', 'इलायची'), adds: b('a green, floral lift', 'हरी, फूलों जैसी ताज़गी') },
+  orange: { name: b('Orange peel', 'संतरे का छिलका'), adds: b('bright citrus', 'चटक खट्टापन') },
+};
+export const SPICE_IDS = Object.keys(SPICES) as SpiceId[];
+export const MAX_SPICES = 2;
+/** Every pair has a name of its own. Keys follow the order of SPICE_IDS. */
+const BLENDS: Record<string, Bilingual> = {
+  cinnamon: b('Cinnamon Hug', 'दालचीनी की झप्पी'), anise: b('Star Gazer', 'तारों की सैर'), cardamom: b('Monsoon Morning', 'मानसून की सुबह'), orange: b('Sunny Side', 'धूप वाली कॉफ़ी'),
+  'cinnamon+anise': b('Winter Fire', 'सर्दियों का अलाव'), 'cinnamon+cardamom': b('Grandma’s Kitchen', 'दादी की रसोई'), 'cinnamon+orange': b('Festive Market', 'त्योहार का बाज़ार'),
+  'anise+cardamom': b('Midnight Train', 'आधी रात की ट्रेन'), 'anise+orange': b('Comet', 'धूमकेतु'), 'cardamom+orange': b('Garden Party', 'बगीचे की दावत'),
+};
+/** What the spices made of it, or null for plain coffee. */
+export function blendOf(spices: readonly SpiceId[]): { name: Bilingual; adds: Bilingual } | null {
+  const own = SPICE_IDS.filter((id) => spices.includes(id));
+  const name = BLENDS[own.join('+')];
+  if (!name) return null;
+  const say = (lang: 'en' | 'hi', and: string) => own.map((id) => SPICES[id].adds[lang]).join(and);
+  return { name, adds: b(`The spice adds ${say('en', ' and ')}.`, `मसाले से आई ${say('hi', ' और ')}।`) };
+}
+
+const spice: Step = {
+  id: 'spice', act: 'spice', pick: true, name: b('Make it yours', 'अपना स्वाद दें'), go: b('Carry on', 'आगे बढ़ें'),
+  why: b('Drop in up to two whole spices. They brew along with the coffee.', 'दो तक साबुत मसाले डालें। वे कॉफ़ी के साथ ही पकेंगे।'),
+};
 const grind = (dose: number, why: Bilingual): Step => ({
   id: 'grind', act: 'grind', name: b('Grind the beans', 'बीन्स पीसें'), go: b('Turn the crank', 'हैंडल घुमाएँ'), why,
   run: { unit: 'g', target: dose, slack: 1, rate: dose / 10, max: dose, under: b('', ''), over: b('', '') },
@@ -73,9 +105,11 @@ export const METHODS: Record<MethodId, Method> = {
     name: b('Filter coffee', 'फ़िल्टर कॉफ़ी'), line: b('South Indian, with hot milk', 'दक्षिण भारतीय, गर्म दूध के साथ'),
     bean: 'chikmagalur', grade: 0, dose: 20,
     tastes: b('Thick, sweet and frothy, with a little chicory underneath.', 'गाढ़ी, मीठी और झागदार, पीछे हल्की चिकोरी।'),
+    spice: 'cardamom',
     steps: [
       grind(20, b('A fine grind holds the water back, so the decoction comes out thick.', 'बारीक पिसाई पानी को रोकती है, इसलिए काढ़ा गाढ़ा बनता है।')),
       { id: 'add', act: 'add', name: b('Fill the top cup', 'ऊपर का कप भरें'), go: b('Add the coffee', 'कॉफ़ी डालें'), seconds: 3.2, why: b('The top cup has tiny holes in its floor. Many homes mix in some chicory for body.', 'ऊपर के कप के तले में बारीक छेद होते हैं। कई घरों में गाढ़ेपन के लिए चिकोरी मिलाते हैं।') },
+      spice,
       { id: 'disc', act: 'disc', name: b('Press it level', 'दबाकर बराबर करें'), go: b('Press gently', 'हल्के से दबाएँ'), seconds: 2.8, why: b('The umbrella disc keeps the bed flat, so water goes through all of it evenly.', 'छतरी वाली डिस्क परत को समतल रखती है, ताकि पानी हर जगह बराबर गुज़रे।') },
       { id: 'pour', act: 'pour', name: b('Add hot water', 'गर्म पानी डालें'), go: b('Start pouring', 'डालना शुरू करें'), why: b('Just off the boil, and only a little. This is a concentrate.', 'उबाल से बस ज़रा ठंडा, और थोड़ा ही। यह गाढ़ा काढ़ा है।'),
         run: { unit: 'g', target: 100, slack: 8, rate: 20, max: 150, under: b('Too little water, so the decoction is harsh.', 'पानी कम था, इसलिए काढ़ा तीखा है।'), over: b('Too much water, so the decoction is weak.', 'पानी ज़्यादा था, इसलिए काढ़ा हल्का है।') } },
@@ -91,11 +125,13 @@ export const METHODS: Record<MethodId, Method> = {
     name: b('Moka pot', 'मोका पॉट'), line: b('Strong, made on the stove', 'तेज़, चूल्हे पर बनी'),
     bean: 'brazil', grade: 1, dose: 18,
     tastes: b('Strong and syrupy, with roasted nuts and dark chocolate.', 'तेज़ और गाढ़ी, भुने मेवे और डार्क चॉकलेट के साथ।'),
+    spice: 'cinnamon',
     steps: [
       grind(18, b('A little coarser than espresso. Powder would block the filter.', 'एस्प्रेसो से थोड़ा मोटा। बहुत बारीक पाउडर फ़िल्टर बंद कर देगा।')),
       { id: 'pour', act: 'pour', name: b('Fill the base', 'निचला हिस्सा भरें'), go: b('Start pouring', 'डालना शुरू करें'), why: b('Stop just under the safety valve. Hot water means less time on the flame.', 'सेफ़्टी वाल्व के ठीक नीचे रुकें। गर्म पानी हो तो आँच पर कम समय लगता है।'),
         run: { unit: 'ml', target: 150, slack: 10, rate: 30, max: 210, under: b('The base was low, so steam came through early.', 'नीचे पानी कम था, इसलिए भाप जल्दी आ गई।'), over: b('Water covered the safety valve. Always leave it clear.', 'पानी सेफ़्टी वाल्व के ऊपर चला गया। उसे हमेशा खुला रखें।') } },
       { id: 'add', act: 'add', name: b('Fill the basket', 'बास्केट भरें'), go: b('Add the coffee', 'कॉफ़ी डालें'), seconds: 3.2, why: b('Level it off, but never tamp. The pot has very little pressure.', 'बराबर करें, पर दबाएँ नहीं। इस पॉट में दबाव बहुत कम होता है।') },
+      spice,
       { id: 'assemble', act: 'assemble', name: b('Screw it together', 'कसकर बंद करें'), go: b('Put the top on', 'ऊपर का हिस्सा लगाएँ'), seconds: 3, why: b('A tight seal pushes the water up instead of out of the sides.', 'कसी हुई सील पानी को ऊपर भेजती है, किनारों से बाहर नहीं।') },
       { id: 'heat', act: 'heat', name: b('Low flame', 'धीमी आँच'), go: b('Light the stove', 'चूल्हा जलाएँ'), why: b('Steam in the base pushes water up through the coffee. Take it off as it starts to sputter.', 'नीचे की भाप पानी को कॉफ़ी से होकर ऊपर धकेलती है। फड़फड़ाने लगे तो उतार लें।'),
         run: { unit: 'ml', target: 110, slack: 10, rate: 16, max: 145, delay: 2.2, under: b('Taken off too soon, so it is thin and sour.', 'जल्दी उतार लिया, इसलिए पतली और खट्टी है।'), over: b('It sputtered too long and tastes burnt.', 'देर तक फड़फड़ाती रही, जला हुआ स्वाद है।') } },
@@ -106,9 +142,11 @@ export const METHODS: Record<MethodId, Method> = {
     name: b('French press', 'फ़्रेंच प्रेस'), line: b('Full and round, very forgiving', 'भरपूर और गोल, आसान भी'),
     bean: 'sumatra', grade: 4, dose: 30,
     tastes: b('Heavy and smooth, with cedar and dark chocolate. The metal filter keeps the oils.', 'भारी और मुलायम, देवदार और डार्क चॉकलेट के साथ। धातु का फ़िल्टर तेल को रहने देता है।'),
+    spice: 'anise',
     steps: [
       grind(30, b('Coarse bits stay behind the metal filter and give up flavour slowly.', 'मोटे दाने धातु के फ़िल्टर से रुकते हैं और धीरे-धीरे स्वाद देते हैं।')),
       { id: 'add', act: 'add', name: b('Add the coffee', 'कॉफ़ी डालें'), go: b('Tip it in', 'डालें'), seconds: 3.2, why: b('30 g of coffee for 500 g of water, about 1 to 17.', '500 ग्राम पानी के लिए 30 ग्राम कॉफ़ी, लगभग 1 और 17 का अनुपात।') },
+      spice,
       { id: 'pour', act: 'pour', name: b('Pour the water', 'पानी डालें'), go: b('Start pouring', 'डालना शुरू करें'), why: b('Around 94 °C. Wet every bit of coffee.', 'लगभग 94 °C। हर दाना भीगना चाहिए।'),
         run: { unit: 'g', target: 500, slack: 25, rate: 85, max: 620, under: b('Too little water made it heavy and strong.', 'पानी कम था, इसलिए भारी और तेज़ बनी।'), over: b('Too much water made it thin.', 'पानी ज़्यादा था, इसलिए पतली बनी।') } },
       { id: 'stir', act: 'stir', name: b('Break the crust', 'ऊपरी परत तोड़ें'), go: b('Stir', 'चलाएँ'), seconds: 3, why: b('Fresh coffee floats on its own gas. A stir sinks it, so all of it brews.', 'ताज़ी कॉफ़ी अपनी गैस पर तैरती है। चलाने से वह डूबती है और पूरी पकती है।') },
@@ -122,10 +160,12 @@ export const METHODS: Record<MethodId, Method> = {
     name: b('Chemex', 'केमेक्स'), line: b('Light and very clean', 'हल्की और बहुत साफ़'),
     bean: 'ethiopia', grade: 3, dose: 30,
     tastes: b('Clear and tea-like, with jasmine and lemon. The thick paper catches the oils.', 'साफ़ और चाय जैसी, चमेली और नींबू के साथ। मोटा काग़ज़ तेल रोक लेता है।'),
+    spice: 'orange',
     steps: [
       grind(30, b('The paper is thick and slow, so the grind goes a little coarser.', 'काग़ज़ मोटा और धीमा है, इसलिए पिसाई थोड़ी मोटी रखते हैं।')),
       { id: 'rinse', act: 'pour', name: b('Rinse the paper', 'काग़ज़ धोएँ'), go: b('Rinse', 'धोएँ'), seconds: 3.4, why: b('Hot water washes out the papery taste and warms the glass.', 'गर्म पानी काग़ज़ का स्वाद हटाता है और काँच गर्म करता है।') },
       { id: 'add', act: 'add', name: b('Add the coffee', 'कॉफ़ी डालें'), go: b('Tip it in', 'डालें'), seconds: 3.2, why: b('Shake it level, so water does not find a short cut.', 'हिलाकर बराबर करें, ताकि पानी छोटा रास्ता न ढूँढे।') },
+      spice,
       { id: 'bloom', act: 'pour', name: b('Bloom', 'ब्लूम'), go: b('Start pouring', 'डालना शुरू करें'), why: b('Twice the weight of the coffee in water. Gas bubbles out and makes room for the rest.', 'कॉफ़ी के वज़न का दोगुना पानी। गैस निकलती है और बाकी पानी के लिए जगह बनती है।'),
         run: { unit: 'g', target: 60, slack: 8, rate: 15, max: 110, under: b('The bloom was too small to wet all the coffee.', 'ब्लूम में पानी कम था, सारी कॉफ़ी नहीं भीगी।'), over: b('The bloom was flooded, so flavour washed past.', 'ब्लूम में पानी ज़्यादा था, स्वाद बह गया।') } },
       { id: 'rest', act: 'wait', name: b('Let it bubble', 'बुलबुले उठने दें'), go: b('Start the timer', 'टाइमर शुरू करें'), why: b('About 45 seconds. The fresher the beans, the bigger the bubbles.', 'लगभग 45 सेकंड। बीन्स जितनी ताज़ी, बुलबुले उतने बड़े।'),

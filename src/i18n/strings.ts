@@ -3,6 +3,13 @@
  * misses a key. Placeholders like {time} are filled in by `format`.
  */
 const en = {
+  barista: 'Barista',
+  changeOrder: 'Change order',
+  askFor: 'What should {name} ask for?',
+  wishes: 'One or two wishes',
+  surprise: 'Surprise me',
+  orderThis: 'Order this',
+  plain: 'Keep it plain',
   brewBar: 'Brew bar',
   brewTitle: 'How shall we brew?',
   brewers: 'Ways to brew',
@@ -248,6 +255,13 @@ const en = {
 export type StringKey = keyof typeof en;
 
 const hi: Record<StringKey, string> = {
+  barista: 'बरिस्ता',
+  changeOrder: 'ऑर्डर बदलें',
+  askFor: '{name} क्या माँगें?',
+  wishes: 'एक या दो फ़रमाइशें',
+  surprise: 'कुछ भी चलेगा',
+  orderThis: 'यही मँगाएँ',
+  plain: 'सादी रहने दें',
   brewBar: 'ब्रू बार',
   brewTitle: 'कैसे बनाएँ?',
   brewers: 'बनाने के तरीके',

@@ -116,7 +116,7 @@ function apron(): MeshData {
 
 /** The wrist is at the origin and the hand reaches down -y, palm towards +x. `curl` 1 is a grip, 0 lies open. */
 function hand(curl: number): MeshData {
-  let f = blend(0.18, ellipsoid([0.02, -0.46, 0], [0.16, 0.42, 0.34]), rod([0, 0.2, 0], [0, -0.25, 0], 0.2, 0.2));
+  let f = blend(0.18, ellipsoid([0.02, -0.46, 0], [0.16, 0.42, 0.34]), rod([0, 0.62, 0], [0, -0.25, 0], 0.215, 0.2));
   [-0.25, -0.085, 0.085, 0.24].forEach((z, i) => {
     const long = [0.8, 0.96, 1, 0.86][i]!;
     let at: [number, number, number] = [0, -0.76, z];
@@ -131,7 +131,7 @@ function hand(curl: number): MeshData {
   const tip: [number, number, number] = curl ? [0.42, -0.82, 0.24] : [0.2, -0.86, 0.56];
   const knuckle: [number, number, number] = curl ? [0.28, -0.52, 0.4] : [0.14, -0.55, 0.46];
   f = blend(0.09, f, blend(0.05, rod([0.05, -0.24, 0.24], knuckle, 0.12, 0.095), rod(knuckle, tip, 0.095, 0.078)));
-  return sculpt(f, [-0.4, -1.75, -0.5], [0.95, 0.5, 0.8], 0.04);
+  return sculpt(f, [-0.4, -1.75, -0.5], [0.95, 0.95, 0.8], 0.04);
 }
 
 export const buildFigure = () => ({ head: head(), neck: neck(), hair: hair('bun'), hairShort: hair('short'), hairLong: hair('long'), shirt: shirt(), apron: apron(), grip: hand(1), open: hand(0) });

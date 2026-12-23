@@ -1,8 +1,8 @@
 /** The dock at the brew bar. Same idea as the espresso one: a question, a cue, and one main button. */
 import { enableSound } from '../audio/hiss';
 import { useT } from '../i18n/useT';
-import { GRADES, METHOD_IDS, METHODS, type Run } from '../model/brew';
-import { beginBrew, chooseMethod, closeBrewBar, finishStep, setAuto, startStep, stepNow, useBrew } from '../store/useBrew';
+import { blendOf, GRADES, MAX_SPICES, METHOD_IDS, METHODS, SPICE_IDS, SPICES, type Run } from '../model/brew';
+import { beginBrew, chooseMethod, closeBrewBar, finishStep, setAuto, startStep, stepNow, toggleSpice, useBrew } from '../store/useBrew';
 import { useLab } from '../store/useLab';
 import { useOrder } from '../store/useOrder';
 import { Icon } from './icons';
@@ -15,7 +15,8 @@ export function BrewDock() {
   const t = useT();
   const lang = useLab((s) => s.lang);
   const brew = useBrew();
-  const { method, step: at, auto, busy, result } = brew;
+  const { method, step: at, auto, busy, result, spices } = brew;
+  const blend = blendOf(spices);
   const spec = METHODS[method];
   const step = stepNow(brew);
   const title = at < 0 ? t('brewTitle') : step ? step.name[lang] : t('servedTitle', { drink: spec.name[lang] });
@@ -33,7 +34,7 @@ export function BrewDock() {
       </div>
       <div className="flex flex-col gap-3 @3xl:grid @3xl:grid-cols-[minmax(0,1fr)_14rem] @3xl:items-end @3xl:gap-6">
         <div key={at} className="rise min-w-0">
-          {at < 0 ? <Choose /> : step ? <Work /> : result && <Verdict title={spec.name[lang]} score={result.score}>{(result.tip ?? spec.tastes)[lang]}</Verdict>}
+          {at < 0 ? <Choose /> : step ? <Work /> : result && <Verdict title={blend ? blend.name[lang] : spec.name[lang]} score={result.score}>{(result.tip ?? spec.tastes)[lang]} {blend?.adds[lang]}</Verdict>}
         </div>
         <div className="moves flex gap-2 @3xl:static @3xl:m-0 @3xl:flex-col-reverse @3xl:bg-transparent @3xl:p-0">
           {at < 0 ? (
@@ -46,7 +47,7 @@ export function BrewDock() {
               {busy && step.run && !auto && step.act !== 'grind' ? (
                 <button className="button-primary flex-1 px-3! @3xl:flex-none" onClick={finishStep}>{t('stop')}</button>
               ) : (
-                <button className="button-primary flex-1 px-3! @3xl:flex-none" aria-disabled={busy || auto} onClick={() => !auto && startStep()}>{auto ? t('watching') : busy ? t('working') : step.go[lang]}</button>
+                <button className="button-primary flex-1 px-3! @3xl:flex-none" aria-disabled={busy || auto} onClick={() => !auto && startStep()}>{auto ? t('watching') : busy ? t('working') : step.pick && !spices.length ? t('plain') : step.go[lang]}</button>
               )}
               <button className="button-quiet flex-1 px-3! @3xl:flex-none" onClick={() => setAuto(!auto)}>{t(auto ? 'takeOver' : 'autoPilot')}</button>
             </>
@@ -99,10 +100,30 @@ function Work() {
         ? <Meter label={t('grinding', { size: GRADES[grade]!.name[lang] })} value={show(value)!} share={value / run.target} />
         : <Cue goal={show(run.target)!} share={value / (run.target - run.slack * 0.4)} active={!auto} calm={auto} readings={[show(value)!]} />)}
       {grinding && !busy && <Grades />}
+      {step.pick && <SpiceShelf />}
       <p className="max-w-[65ch] leading-snug">{step.why[lang]}</p>
       {grinding && !sound && (
         <button className="link" onClick={() => { enableSound(true); useLab.getState().setSound(true); }}><Icon name="soundOn" size={17} />{t('hearGrinder')}</button>
       )}
+    </div>
+  );
+}
+
+function SpiceShelf() {
+  const lang = useLab((s) => s.lang);
+  const { spices, busy, auto } = useBrew();
+  const full = spices.length >= MAX_SPICES;
+  const blend = blendOf(spices);
+  return (
+    <div>
+      <div role="group" aria-label={stepNow()?.name[lang]} className="grid grid-cols-2 gap-1 @lg:grid-cols-4">
+        {SPICE_IDS.map((id) => {
+          const inside = spices.includes(id);
+          const off = busy || auto || (full && !inside);
+          return <button key={id} className="option min-h-11 border-line! px-2 text-center! font-semibold aria-pressed:border-accent! aria-disabled:opacity-50" aria-pressed={inside} aria-disabled={off} onClick={() => !off && toggleSpice(id)}>{SPICES[id].name[lang]}</button>;
+        })}
+      </div>
+      {blend && <p role="status" className="rise mt-1.5 leading-snug" key={blend.name.en}><strong className="font-semibold">{blend.name[lang]}.</strong> {blend.adds[lang]}</p>}
     </div>
   );
 }

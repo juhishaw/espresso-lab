@@ -8,9 +8,9 @@ import { useMemo, useRef, type ReactNode, type RefObject } from 'react';
 import { Color, Object3D, type Group, type InstancedMesh, type Mesh, type MeshStandardMaterial } from 'three';
 import { BEANS } from '../model/beans';
 import { clamp } from '../model/extraction';
-import { METHODS, type MethodId } from '../model/brew';
+import { METHODS, type MethodId, type SpiceId } from '../model/brew';
 import { CORNER } from '../store/director';
-import { live, progress, stepNow, useBrew } from '../store/useBrew';
+import { DROP, live, progress, stepNow, useBrew } from '../store/useBrew';
 import { Black, Clear, Steel, Tumbler, v2 } from './BarTools';
 import { BENCH, CUP_RIM, LIPS, PLUNGE, POTS, turn } from './brewPoses';
 import { smoothstep } from './layout';
@@ -40,7 +40,7 @@ export function BrewBar({ steam, calm }: { steam: string; calm: boolean }) {
     <group position-x={CORNER.brew}>
       <mesh position={[2.7, 0.012, 1.1]} receiveShadow><cylinderGeometry args={[1.35, 1.35, 0.05, 56]} /><meshStandardMaterial color="#8a5a36" roughness={0.7} /></mesh>
       <Mill />
-      <Carried key={method} method={method}><Pot /></Carried>
+      <Carried key={method} method={method}><Pot /><Spices method={method} /></Carried>
       {method === 'moka' && <Stove />}
       {method === 'filter' ? <Davara /> : <Mug />}
       <BrewStream method={method} />
@@ -75,6 +75,7 @@ function Mill() {
   const bits = useRef<InstancedMesh>(null);
   const d = useMemo(() => new Object3D(), []);
   const angle = useRef(0.6);
+  const park = useRef(BENCH.mill[0]);
   const ground = () => progress('grind') * (1 - added());
   const spots = useMemo(
     () => Array.from({ length: 170 }, (_, i) => {
@@ -85,14 +86,17 @@ function Mill() {
     }),
     [],
   );
-  useFrame(({ clock }) => {
+  useFrame(({ clock }, dt) => {
     if (!root.current || !crank.current || !beans.current || !bits.current) return;
     const on = acting('grind') && live.flowing;
     const [x, , z] = BENCH.mill;
     // The crank goes where the hand takes it.
     if (acting('grind') && live.time > 0.9) angle.current = Math.atan2(-(hands.right[2] - z), hands.right[0] - CORNER.brew - x);
     crank.current.rotation.y = angle.current;
-    root.current.position.x = x + (on ? Math.sin(clock.elapsedTime * 47) * 0.006 : 0);
+    // Once its work is done it steps aside, so nothing stands in front of the pour.
+    const home = useBrew.getState().step > 0 ? -2 : x;
+    park.current += (home - park.current) * (1 - Math.exp(-dt * 5));
+    root.current.position.x = park.current + (on ? Math.sin(clock.elapsedTime * 47) * 0.006 : 0);
 
     const left = 1 - progress('grind');
     spots.forEach((s, i) => {
@@ -171,7 +175,7 @@ function Carried({ method, children }: { method: MethodId; children: ReactNode }
     const [x, y, z] = held ? [hands.right[0] - CORNER.brew - dx, hands.right[1] - dy, hands.right[2]] : [BENCH.pot[0], up, BENCH.pot[2]];
     const k = 1 - Math.exp(-dt * 24);
     const p = root.current.position;
-    p.set(p.x + (x - p.x) * k, p.y + (y - p.y) * k, p.z + (z - p.z) * k);
+    p.set(p.x + (x - p.x) * k, p.y + (y - p.y) * k, p.z + (z + (held ? 0.1 : 0) - p.z) * k);
     root.current.rotation.z = -tilt;
   });
   return <group ref={root} position={[BENCH.pot[0], up, BENCH.pot[2]]}>{children}</group>;
@@ -317,12 +321,12 @@ function MokaPot() {
   useFrame((_, dt) => {
     if (!top.current || !lid.current) return;
     const p = progress('assemble');
-    const there = smoothstep(0.3, 0.58, p);
-    const lift = Math.sin(Math.PI * smoothstep(0.2, 0.58, p));
-    top.current.position.set(1.3 * (1 - there), -0.35 + 1.5 * there + lift * 0.9, 1.4 * (1 - there));
+    const there = smoothstep(0.27, 0.6, p);
+    const lift = Math.sin(Math.PI * there);
+    top.current.position.set(3.9 * (1 - there), -0.35 + 1.5 * there + lift * 1.1, 0);
     top.current.rotation.y = -1.2 * (1 - smoothstep(0.58, 0.8, p));
     // Open on the stove, so you can watch it rise.
-    const open = acting('heat') || !past('heat') ? 1.9 : 0;
+    const open = acting('heat') ? 1.75 : 0;
     lid.current.rotation.z += (open - lid.current.rotation.z) * Math.min(1, dt * 6);
   });
   const base = useMemo(() => v2([[0.001, 0], [0.78, 0], [0.82, 0.06], [0.62, 0.98], [0.66, 1.12], [0.6, 1.12], [0.56, 0.96], [0.74, 0.1], [0.001, 0.08]]), []);
@@ -332,6 +336,7 @@ function MokaPot() {
     <group>
       <Fill from={0.1} top={0.6} bottom={0.7} height={() => progress('pour') * 0.55 * (1 - 0.85 * clamp(risen(), 0, 1))} colour="#a9c6cc" rough={0.1} />
       <mesh castShadow receiveShadow><latheGeometry args={[base, 8, ...CUT]} />{metal}</mesh>
+      <mesh position-y={0.04}><cylinderGeometry args={[0.8, 0.78, 0.08, 8]} />{metal}</mesh>
       <Fill from={0.8} top={0.5} height={() => added() * 0.24} colour={GROUNDS} rough={1} />
       <group ref={top}>
         <Fill from={0.2} top={0.66} bottom={0.52} height={() => risen() * 0.62 * (1 - 0.95 * poured('serve'))} colour={COFFEE} />
@@ -348,6 +353,70 @@ function MokaPot() {
     </group>
   );
 }
+
+/** Where dropped spices come to rest in each pot. */
+const REST_Y: Record<MethodId, () => number> = {
+  moka: () => 1.08,
+  filter: () => 1.9,
+  chemex: () => 2.46,
+  // They float, then the plunger takes them down with it.
+  press: () => Math.min(0.36 + progress('pour') * 1.55, PLUNGE.up - 0.12 - (PLUNGE.up - PLUNGE.down) * smoothstep(0.17, 0.87, progress('press'))),
+};
+function Spices({ method }: { method: MethodId }) {
+  const spices = useBrew((s) => s.spices);
+  const root = useRef<Group>(null);
+  useFrame(() => {
+    if (!root.current) return;
+    const falling = acting('spice') ? spices.length - 1 : -1;
+    // Paper and the top cup leave with whatever is in them.
+    root.current.visible = !((method === 'chemex' && (acting('serve') || past('serve'))) || (method === 'filter' && (acting('serve') || past('decoction'))));
+    root.current.children.forEach((g, i) => {
+      const rest = REST_Y[method]() + 0.05;
+      const t = live.time - DROP;
+      const from = POTS[method].rim + 1.1;
+      g.visible = i !== falling || t > 0;
+      g.position.y = i === falling ? Math.max(rest, from - 7 * t * t) : rest;
+      const spin = i === falling && g.position.y > rest ? t * 7 : 0;
+      g.rotation.set(spin, i * 1.9 + spin, spin * 0.6);
+    });
+  });
+  return (
+    <group ref={root}>
+      {spices.map((id, i) => <group key={id} position-x={i ? 0.2 : -0.17}><group position-z={i ? -0.08 : 0.14}><SpiceModel id={id} /></group></group>)}
+    </group>
+  );
+}
+function SpiceModel({ id }: { id: SpiceId }) {
+  if (id === 'cinnamon')
+    return (
+      <group rotation={[0, 0.5, Math.PI / 2]}>
+        {[-0.055, 0.055].map((z) => <mesh key={z} position-z={z} castShadow><cylinderGeometry args={[0.06, 0.06, 0.62, 16, 1, true]} /><meshStandardMaterial color="#a5592c" roughness={0.8} side={2} /></mesh>)}
+      </group>
+    );
+  if (id === 'anise')
+    return (
+      <group>
+        {Array.from({ length: 8 }, (_, i) => {
+          const a = (i / 8) * Math.PI * 2;
+          return (
+            <group key={i} rotation-y={a}>
+              <mesh position-x={0.14} scale={[0.13, 0.04, 0.05]} castShadow><sphereGeometry args={[1, 14, 10]} /><meshStandardMaterial color="#7a3d1c" roughness={0.7} /></mesh>
+              <mesh position={[0.15, 0.035, 0]} scale={[0.035, 0.02, 0.025]}><sphereGeometry args={[1, 10, 8]} /><meshStandardMaterial color="#d08a45" roughness={0.25} /></mesh>
+            </group>
+          );
+        })}
+      </group>
+    );
+  if (id === 'cardamom')
+    return <group>{[[-0.1, 0.04, 0.6], [0.09, -0.07, 2.1], [0.03, 0.12, 1.2]].map(([x, z, a]) => <mesh key={a} position={[x!, 0, z!]} rotation-y={a} scale={[0.12, 0.055, 0.06]} castShadow><sphereGeometry args={[1, 6, 10]} /><meshStandardMaterial color="#9fb26b" roughness={0.7} flatShading /></mesh>)}</group>;
+  return <mesh rotation-x={Math.PI / 2} castShadow><torusGeometry args={[0.17, 0.05, 8, 26, 4.4]} /><meshStandardMaterial color="#f08a24" roughness={0.6} /></mesh>;
+}
+/** A little of what went in, floating on the finished cup. */
+function Garnish({ y }: { y: number }) {
+  const spices = useBrew((s) => (s.result ? s.spices : NONE));
+  return <>{spices.map((id, i) => <group key={id} position={[i ? 0.16 : -0.14, y, i ? -0.12 : 0.12]} rotation-y={i * 1.4} scale={0.82}><SpiceModel id={id} /></group>)}</>;
+}
+const NONE: SpiceId[] = [];
 
 function Stove() {
   const flame = useRef<Group>(null);
@@ -376,6 +445,7 @@ function Mug() {
   return (
     <group position={BENCH.cup}>
       <Fill from={0.1} top={0.53} height={() => poured('serve') * 0.86} colour={COFFEE} />
+      <Garnish y={0.98} />
       <mesh castShadow receiveShadow><latheGeometry args={[wall, 48]} /><meshStandardMaterial color="#f3e9da" roughness={0.4} side={2} /></mesh>
       <mesh position={[0.6, 0.62, 0]} rotation-z={-Math.PI / 2} castShadow><torusGeometry args={[0.3, 0.07, 12, 28, Math.PI]} /><meshStandardMaterial color="#f3e9da" roughness={0.4} /></mesh>
     </group>
@@ -410,6 +480,7 @@ function Finished({ done }: { done: () => boolean }) {
     <group ref={root}>
       <Fill from={0.07} top={0.345} bottom={0.3} height={() => (done() ? 1 : 0)} colour="#a96f43" />
       <Fill from={1.07} top={0.36} height={() => (done() ? 0.16 : 0)} colour="#e8cda9" rough={0.9} />
+      <Garnish y={1.24} />
       <Tumbler />
     </group>
   );

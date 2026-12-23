@@ -1,7 +1,7 @@
 /** Runs a hand brew, one step at a time, for you or on auto-pilot. */
 import { create } from 'zustand';
 import { chime, foley, quiet } from '../audio/foley';
-import { judgeBrew, METHODS, type Brewed, type MethodId, type Step } from '../model/brew';
+import { judgeBrew, MAX_SPICES, METHODS, type Brewed, type MethodId, type SpiceId, type Step } from '../model/brew';
 import { clamp } from '../model/extraction';
 import { CORNER, perform, stage } from './director';
 import { useLab } from './useLab';
@@ -21,10 +21,11 @@ interface BrewState {
   /** Which of the three grinder close-ups the camera is on. */
   shot: number;
   values: Record<string, number>;
+  spices: SpiceId[];
   result: Brewed | null;
 }
 export const useBrew = create<BrewState>()(() => ({
-  active: false, method: 'filter', step: -1, auto: false, grade: 2, busy: false, value: 0, shot: 0, values: {}, result: null,
+  active: false, method: 'filter', step: -1, auto: false, grade: 2, busy: false, value: 0, shot: 0, values: {}, spices: [], result: null,
 }));
 
 /** The same thing for the scene, every frame. */
@@ -46,6 +47,7 @@ export function progress(id: string): number {
   const step = steps[at];
   if (!step || s.step < at) return 0;
   const { run } = step;
+  if (step.pick) return s.step > at ? 1 : 0;
   if (run) return (s.step > at ? (s.values[id] ?? 0) : s.busy ? live.value : (run.from ?? 0)) / run.target;
   return s.step > at ? 1 : s.busy ? clamp(live.time / step.seconds!, 0, 1) : 0;
 }
@@ -68,10 +70,42 @@ const hold = () => {
   quiet();
 };
 
+/** When a pinch of spice leaves the fingers, and when the hand is back. */
+export const DROP = 0.8;
+const PINCH = 1.9;
+/** Drop a spice in, or pick it back out. */
+export function toggleSpice(id: SpiceId): void {
+  const s = useBrew.getState();
+  if (s.busy || stepNow(s)?.act !== 'spice') return;
+  if (s.spices.includes(id)) return useBrew.setState({ spices: s.spices.filter((x) => x !== id) });
+  if (s.spices.length >= MAX_SPICES) return;
+  Object.assign(live, { value: 0, time: 0, flowing: false });
+  useBrew.setState({ busy: true, spices: [...s.spices, id] });
+  perform('hand');
+  loop((dt) => {
+    const before = live.time;
+    live.time += dt;
+    if (before < DROP + 0.3 && live.time >= DROP + 0.3) chime();
+    if (live.time < PINCH) return true;
+    useBrew.setState({ busy: false });
+    perform('hand');
+    if (useBrew.getState().auto) autoNext();
+    return false;
+  });
+}
+
 /** Do the step you are on. */
 export function startStep(): void {
   const step = stepNow();
   if (!step || useBrew.getState().busy) return;
+  if (step.pick) {
+    // Auto-pilot has its own favourite. You can move on with or without one.
+    const { auto, spices, method } = useBrew.getState();
+    if (auto && !spices.length) return toggleSpice(METHODS[method].spice);
+    useBrew.setState((s) => ({ step: s.step + 1 }));
+    if (auto) autoNext();
+    return;
+  }
   const { run } = step;
   Object.assign(live, { value: run?.from ?? 0, time: 0, flowing: false });
   useBrew.setState({ busy: true, value: live.value, shot: 0 });
@@ -135,7 +169,7 @@ export function setAuto(auto: boolean): void {
 
 export function chooseMethod(method: MethodId): void {
   hold();
-  useBrew.setState({ method, step: -1, busy: false, values: {}, value: 0, result: null });
+  useBrew.setState({ method, step: -1, busy: false, values: {}, spices: [], value: 0, result: null });
 }
 
 export function beginBrew(auto: boolean): void {
@@ -143,7 +177,7 @@ export function beginBrew(auto: boolean): void {
   const { method } = useBrew.getState();
   useLab.getState().setRecipe({ bean: METHODS[method].bean });
   useLab.getState().dropShot();
-  useBrew.setState({ step: 0, busy: false, values: {}, value: 0, result: null, grade: 2 });
+  useBrew.setState({ step: 0, busy: false, values: {}, spices: [], value: 0, result: null, grade: 2 });
   perform('hand');
   setAuto(auto);
 }

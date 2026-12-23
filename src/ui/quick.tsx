@@ -1,5 +1,5 @@
 /** The short version of each station: only what you need to decide right now. */
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { useT } from '../i18n/useT';
 import { BEAN_IDS, BEANS } from '../model/beans';
 import { COLD, DRINKS, HOT, layersOf, type DrinkId } from '../model/drinks';
@@ -16,6 +16,7 @@ import { ArtChoice } from './ArtChoice';
 import { DrinkGlyph } from './DrinkGlyph';
 import { Icon } from './icons';
 import { BeanMark } from './panels/BeansPanel';
+import { OrderPicker } from './OrderPicker';
 import { SideTabs } from './SideTabs';
 import { RecipeSlider, UseStart } from './panels/EspressoPanel';
 
@@ -30,10 +31,15 @@ export function QuickDrink() {
   const t = useT();
   const lang = useLab((s) => s.lang);
   const chosen = useOrder((s) => s.drink);
+  const [asking, setAsking] = useState(false);
   const side = useOrder((s) => s.menuSide) ?? DRINKS[chosen].temperature;
   return (
     <div>
-      <SideTabs side={side} onSide={(s) => (s === 'brew' ? openBrewBar() : useOrder.setState({ menuSide: s }))} />
+      <div className="flex flex-wrap items-center justify-between gap-x-3">
+        <SideTabs side={side} onSide={(s) => (s === 'brew' ? openBrewBar() : useOrder.setState({ menuSide: s }))} />
+        <button className="link" aria-haspopup="dialog" onClick={() => setAsking(true)}>{t('changeOrder')}</button>
+      </div>
+      {asking && <OrderPicker onClose={() => setAsking(false)} />}
       <div role="group" aria-label={t(side)} className="grid grid-cols-3 gap-1 @lg:grid-cols-6">
         {(side === 'hot' ? HOT : COLD).map((id) => (
           <button key={id} className="option flex flex-col items-center px-1 pt-1.5 pb-1" aria-pressed={id === chosen} onClick={() => chooseDrink(id)}>

@@ -17,7 +17,7 @@ export type Side = 'right' | 'left';
 const lathe = (points: [number, number][]) => points.map(([r, y]) => new Vector2(r, y)).reverse();
 const SLEEVE = lathe([[0.001, 0.5], [0.3, 0.44], [0.52, 0.2], [0.58, -0.15], [0.54, -1], [0.5, -2], [0.46, -2.9], [0.45, -3.35], [0.36, -3.7], [0.001, -3.78]]);
 const CUFF = lathe([[0.43, 0.2], [0.47, -0.1], [0.44, -0.6], [0.5, -0.66], [0.52, -0.8], [0.49, -1.0], [0.5, -1.12], [0.44, -1.2], [0.3, -1.18]]);
-const FOREARM = lathe([[0.36, -0.2], [0.38, -0.8], [0.355, -1.5], [0.28, -2.3], [0.215, -2.9], [0.2, -3.1], [0.001, -3.2]]);
+const FOREARM = lathe([[0.36, -0.2], [0.38, -0.8], [0.355, -1.5], [0.27, -2.2], [0.21, -2.7], [0.17, -2.95], [0.001, -3]]);
 const COLLAR = [[0.8, 0], [0.72, 0.12], [0.66, 0.5], [0.62, 0.53], [0.6, 0.48], [0.62, 0.05]].map(([r, y]) => new Vector2(r, y));
 
 /** Skin the head was painted with. Other tones are this one, tinted. */
@@ -38,6 +38,10 @@ interface Reach {
   side: Side;
   palm: 'in' | 'down';
   grip: boolean;
+  /** Turn of the wrist, in radians, so the hand tips along with what it pours. */
+  roll?: number;
+  /** Fingers up and palm out, to wave. */
+  wave?: boolean;
   /** Which way the body faces, when it is not straight at the camera. */
   facing?: Quaternion;
   /** 0 to 1: how far the wrist turns this frame. */
@@ -45,7 +49,7 @@ interface Reach {
 }
 
 /** Bend an arm so its hand lands on `hand`, both in world space. Moves `hand` if it is out of reach. */
-export function moveArm(arm: Group | null, shoulder: Vector3, hand: Vector3, { side, palm, grip, facing, ease }: Reach): void {
+export function moveArm(arm: Group | null, shoulder: Vector3, hand: Vector3, { side, palm, grip, roll = 0, wave, facing, ease }: Reach): void {
   const s = side === 'right' ? -1 : 1;
   hand.sub(shoulder).clampLength(1.5, UPPER + FORE + PALM - 0.15).add(shoulder);
   if (!arm) return;
@@ -53,6 +57,7 @@ export function moveArm(arm: Group | null, shoulder: Vector3, hand: Vector3, { s
 
   // The hand levels out at the wrist, and the forearm reaches for the wrist.
   v.dir.copy(hand).sub(shoulder).setY(0).normalize().setY(-0.42).normalize();
+  if (wave) v.dir.set(s * 0.12, 1, 0.1).normalize();
   v.wrist.copy(hand).addScaledVector(v.dir, -PALM);
   const dist = Math.min(v.wrist.distanceTo(shoulder), UPPER + FORE - 0.02);
   v.axis.copy(v.wrist).sub(shoulder).normalize();
@@ -66,6 +71,8 @@ export function moveArm(arm: Group | null, shoulder: Vector3, hand: Vector3, { s
 
   // Palm direction, squared up against the direction of the hand.
   v.palm.set(palm === 'in' ? -s : -s * 0.25, palm === 'in' ? -0.15 : -1, 0.1);
+  if (roll) v.palm.set(Math.cos(roll) * -s, -Math.sin(roll) - 0.15 * Math.cos(roll), 0.1);
+  if (wave) v.palm.set(0, 0, 1);
   if (facing) v.palm.applyQuaternion(facing);
   v.palm.addScaledVector(v.dir, -v.palm.dot(v.dir)).normalize().multiplyScalar(-s);
   const y = v.pole.copy(v.dir).negate();

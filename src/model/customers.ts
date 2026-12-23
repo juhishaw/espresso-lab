@@ -17,14 +17,15 @@ export interface Person {
   style: 'hair' | 'hairShort' | 'hairLong';
   shirt: string;
   size: number;
+  hello: Bilingual;
 }
 export const PEOPLE: readonly Person[] = [
-  { name: b('Meera', 'मीरा'), skin: '#b57a54', hair: '#17100d', style: 'hairLong', shirt: '#8c3f35', size: 0.97 },
-  { name: b('Kabir', 'कबीर'), skin: '#9a6241', hair: '#120d0b', style: 'hairShort', shirt: '#2f4a5c', size: 1.05 },
-  { name: b('Tenzin', 'तेनज़िन'), skin: '#c8926a', hair: '#15100e', style: 'hairShort', shirt: '#6f6a3a', size: 1 },
-  { name: b('Zoya', 'ज़ोया'), skin: '#c99872', hair: '#3a2015', style: 'hairLong', shirt: '#3f6355', size: 0.95 },
-  { name: b('Arun', 'अरुण'), skin: '#7c4b31', hair: '#6d6661', style: 'hairShort', shirt: '#8a8478', size: 1.02 },
-  { name: b('Lena', 'लेना'), skin: '#dcae8c', hair: '#8a5a30', style: 'hair', shirt: '#5a4a72', size: 1 },
+  { name: b('Meera', 'मीरा'), skin: '#b57a54', hair: '#17100d', style: 'hairLong', shirt: '#8c3f35', size: 0.97, hello: b('Namaste! It smells lovely in here.', 'नमस्ते! कितनी अच्छी ख़ुशबू है।') },
+  { name: b('Kabir', 'कबीर'), skin: '#9a6241', hair: '#120d0b', style: 'hairShort', shirt: '#2f4a5c', size: 1.05, hello: b('Hey! Long morning already.', 'और भई! सुबह से भागदौड़ है।') },
+  { name: b('Tenzin', 'तेनज़िन'), skin: '#c8926a', hair: '#15100e', style: 'hairShort', shirt: '#6f6a3a', size: 1, hello: b('Hello, hello! Good to see you.', 'हेलो, हेलो! मिलकर अच्छा लगा।') },
+  { name: b('Zoya', 'ज़ोया'), skin: '#c99872', hair: '#3a2015', style: 'hairLong', shirt: '#3f6355', size: 0.95, hello: b('Hi! I have been looking forward to this.', 'हाय! इसी का इंतज़ार था।') },
+  { name: b('Arun', 'अरुण'), skin: '#7c4b31', hair: '#6d6661', style: 'hairShort', shirt: '#8a8478', size: 1.02, hello: b('Good day to you!', 'आपका दिन शुभ हो!') },
+  { name: b('Lena', 'लेना'), skin: '#dcae8c', hair: '#8a5a30', style: 'hair', shirt: '#5a4a72', size: 1, hello: b('Hi there! This is my first visit.', 'हाय! मैं पहली बार आई हूँ।') },
 ];
 
 export type Wish =
@@ -78,6 +79,12 @@ export function wishNote(wish: Wish): Bilingual {
     case 'roast': return ROAST[wish.roast];
     case 'art': return b(`${ART[wish.art].en} on top`, `ऊपर ${ART[wish.art].hi}`);
   }
+}
+
+/** What the barista says back. `hour` is 0 to 23. */
+export function welcome(name: Bilingual, hour: number): Bilingual {
+  const [en, hi] = hour < 12 ? ['Good morning', 'सुप्रभात'] : hour < 17 ? ['Good afternoon', 'नमस्कार'] : ['Good evening', 'शुभ संध्या'];
+  return b(`${en}, ${name.en}! What can I get you?`, `${hi}, ${name.hi}! क्या बनाऊँ?`);
 }
 
 export function orderLine({ drink, wishes }: Order): Bilingual {

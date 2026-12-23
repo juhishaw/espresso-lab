@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { GRADES, judgeBrew, METHOD_IDS, METHODS } from './brew';
+import { blendOf, GRADES, judgeBrew, METHOD_IDS, METHODS, SPICE_IDS } from './brew';
 
 const ideal = (id: (typeof METHOD_IDS)[number]) => Object.fromEntries(METHODS[id].steps.flatMap((s) => (s.run ? [[s.id, s.run.target]] : [])));
 
 describe.each(METHOD_IDS)('%s', (id) => {
   const { grade, steps } = METHODS[id];
-  it('has steps that can be played: each has a length or a target, never both', () => {
+  it('has steps that can be played: each has a length, a target or a choice', () => {
     expect(new Set(steps.map((s) => s.id)).size).toBe(steps.length);
-    for (const s of steps) expect(!!s.seconds !== !!s.run, s.id).toBe(true);
+    for (const s of steps) expect([s.seconds, s.run, s.pick].filter(Boolean), s.id).toHaveLength(1);
     for (const { run, act } of steps) if (run && act !== 'grind') expect(run.max).toBeGreaterThan(run.target + run.slack);
     expect(steps[0]!.act).toBe('grind');
   });
@@ -26,4 +26,10 @@ describe.each(METHOD_IDS)('%s', (id) => {
       expect(Math.max(low.score, high.score)).toBeLessThan(100);
     }
   });
+});
+
+it('every spice and every pair makes a blend with its own name, in any order', () => {
+  const names = SPICE_IDS.flatMap((a, i) => [blendOf([a])!.name.en, ...SPICE_IDS.slice(i + 1).map((c) => (expect(blendOf([c, a])).toEqual(blendOf([a, c])), blendOf([a, c])!.name.en))]);
+  expect(new Set(names).size).toBe(10);
+  expect(blendOf([])).toBeNull();
 });

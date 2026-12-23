@@ -13,6 +13,10 @@ interface GuestState {
   reaction: Reaction | null;
   /** In rupees, kept between visits to the page. */
   tips: number;
+  /** The hello: 0 the guest greets, 1 the barista answers, 2 down to the order. */
+  talk: 0 | 1 | 2;
+  /** Change what they came in for. */
+  ask: (order: Order) => void;
   taste: (cup: Served) => void;
   next: () => void;
 }
@@ -21,17 +25,18 @@ export const useGuest = create<GuestState>()(
   persist(
     (set) => ({
       visit: 0,
-      // A gentle first order: the menu opens on this drink.
-      order: { drink: 'cappuccino', wishes: [{ kind: 'art', art: 'heart' }] },
+      order: makeOrder(Math.random),
       reaction: null,
       tips: 0,
+      talk: 0,
+      ask: (order) => set({ order, reaction: null, talk: 2 }),
       taste: (cup) =>
         set((s) => {
           if (s.reaction) return s;
           const reaction = react(s.order, cup);
           return { reaction, tips: s.tips + reaction.tip };
         }),
-      next: () => set((s) => ({ visit: s.visit + 1, order: makeOrder(Math.random, s.order.drink), reaction: null })),
+      next: () => set((s) => ({ visit: s.visit + 1, order: makeOrder(Math.random, s.order.drink), reaction: null, talk: 0 })),
     }),
     {
       name: `${BRAND.storageKey}-tips`,

@@ -2,7 +2,7 @@
 import { RoundedBox } from '@react-three/drei';
 import { useFrame } from '@react-three/fiber';
 import { useMemo, useRef, type ReactNode } from 'react';
-import { Color, Object3D, Vector2, Vector3, type Group, type InstancedMesh, type Mesh, type MeshStandardMaterial } from 'three';
+import { CatmullRomCurve3, Color, Object3D, Vector2, Vector3, type Group, type InstancedMesh, type Mesh, type MeshStandardMaterial } from 'three';
 import { BRAND } from '../brand';
 import { artPour } from '../latte/cupArt';
 import { BEANS } from '../model/beans';
@@ -15,7 +15,8 @@ import { useOrder } from '../store/useOrder';
 import { drinkSpot } from './DrinkGlass';
 import { edgeOpacity } from './glassMaterial';
 import { PortafilterModel } from './Machine';
-import { hands, poseFor, SPOT, type Item } from './poses';
+import { LIPS, turn } from './brewPoses';
+import { hands, OPEN, poseFor, SPOT, type Item } from './poses';
 import { GLASS } from './vessels';
 
 export const Steel = ({ rough = 0.22 }: { rough?: number }) => <meshStandardMaterial color="#cfcdca" metalness={1} roughness={rough} />;
@@ -209,6 +210,24 @@ export function Tumbler() {
   return <mesh castShadow><latheGeometry args={[wall, 40]} /><meshStandardMaterial color="#dedbd6" metalness={0.72} roughness={0.28} side={2} /></mesh>;
 }
 
+function Kettle() {
+  const [neck, handle] = useMemo(() => [
+    new CatmullRomCurve3([[1.45, -0.42, 0], [1.85, -0.38, 0], [2.08, 0, 0], [2.14, 0.42, 0], [2.36, 0.62, 0], [2.66, 0.44, 0], [2.74, 0.34, 0]].map(([x, y, z]) => new Vector3(x, y, z))),
+    new CatmullRomCurve3([[0.62, 0.52, 0], [0.22, 0.6, 0], [0, 0.38, 0], [0, 0, 0], [0.02, -0.42, 0], [0.12, -0.52, 0]].map(([x, y, z]) => new Vector3(x, y, z))),
+  ], []);
+  const body = useMemo(() => v2([[0.001, -0.62], [0.66, -0.62], [0.71, -0.56], [0.69, -0.35], [0.5, 0.42], [0.46, 0.5], [0.001, 0.5]]), []);
+  const enamel = <meshPhysicalMaterial color="#2f4f4a" roughness={0.32} clearcoat={0.7} />;
+  return (
+    <group>
+      <mesh position-x={0.95} castShadow><latheGeometry args={[body, 56]} />{enamel}</mesh>
+      <mesh position={[0.95, 0.53, 0]}><cylinderGeometry args={[0.36, 0.45, 0.09, 44]} /><meshStandardMaterial color="#c79a55" metalness={0.9} roughness={0.28} /></mesh>
+      <mesh position={[0.95, 0.68, 0]} castShadow><sphereGeometry args={[0.1, 22, 16]} /><meshStandardMaterial color="#7d4524" roughness={0.5} /></mesh>
+      <mesh castShadow><tubeGeometry args={[neck, 48, 0.058, 14]} />{enamel}</mesh>
+      <mesh castShadow><tubeGeometry args={[handle, 44, 0.085, 14]} /><meshStandardMaterial color="#7d4524" roughness={0.5} /></mesh>
+    </group>
+  );
+}
+
 /** Each item is drawn with its grip at the origin and its spout towards +x. */
 const ITEMS: Record<Exclude<Item, 'vessel' | 'portafilter'>, () => ReactNode> = {
   bag: () => (
@@ -232,14 +251,8 @@ const ITEMS: Record<Exclude<Item, 'vessel' | 'portafilter'>, () => ReactNode> = 
       <mesh position={[0.95, 0, 0]} rotation={[Math.PI / 2, 0, Math.PI / 2]} castShadow><cylinderGeometry args={[0.38, 0.3, 0.9, 28, 1, true, Math.PI / 2, Math.PI]} /><meshStandardMaterial color="#cfcdca" metalness={1} roughness={0.25} side={2} /></mesh>
     </group>
   ),
-  kettle: () => (
-    <group position={[0.85, -0.45, 0]}>
-      <mesh castShadow><cylinderGeometry args={[0.5, 0.66, 1.05, 40]} /><Black /></mesh>
-      <mesh position-y={0.56}><cylinderGeometry args={[0.42, 0.48, 0.1, 36]} /><Steel /></mesh>
-      <mesh position={[0.86, 0.05, 0]} rotation-z={-0.75} castShadow><cylinderGeometry args={[0.05, 0.09, 1.1, 14]} /><Steel /></mesh>
-      <mesh position={[-0.62, 0.1, 0]} rotation-z={Math.PI / 2}><torusGeometry args={[0.4, 0.06, 12, 28, Math.PI]} /><Black /></mesh>
-    </group>
-  ),
+  // A gooseneck: the thin spout is what lets you aim the water.
+  kettle: () => <Kettle />,
   bottle: () => (
     <group position={[0.15, -0.1, 0]}>
       <mesh castShadow><cylinderGeometry args={[0.26, 0.26, 1.3, 32]} /><meshPhysicalMaterial color="#8fa39b" roughness={0.12} clearcoat={1} transparent opacity={0.75} /></mesh>
@@ -297,8 +310,14 @@ function Held() {
     const { item } = poseFor(stage.action, 1, 0);
     // The steaming pitcher hangs from the left hand, so it is turned to face the other way.
     const steaming = item === 'pitcher';
+    const tilt = steaming ? 0 : hands.tilt;
     root.current.position.fromArray(steaming ? hands.left : hands.right);
-    root.current.rotation.z = steaming ? 0 : -hands.tilt;
+    // From the palm to the middle of the closed fingers, where a handle sits.
+    const [gx, gy] = turn([OPEN.has(item) ? 0.05 : 0.25, 0], tilt);
+    root.current.position.x += steaming ? -gx : gx;
+    root.current.position.y += gy;
+    root.current.position.z += 0.1;
+    root.current.rotation.z = -tilt;
     root.current.rotation.y = steaming ? Math.PI : 0;
     // Things grow into the hand rather than popping in.
     root.current.children.forEach((child) => {
@@ -383,7 +402,7 @@ function Pour() {
     if (!on) return;
     const [ax, az] = kind === 'art' ? [artPour.spout[0] * 0.5, artPour.spout[1] * 0.5] : [0, 0];
     const [x, z] = [drinkSpot.x + ax, drinkSpot.z + az];
-    const from = syrup ? 2.5 : hands.right[1] - 0.15;
+    const from = syrup ? 2.5 : kind === 'water' ? hands.right[1] + turn(LIPS.kettle, hands.tilt)[1] : hands.right[1] - 0.15;
     const to = Math.min(drinkSpot.y, from - 0.05);
     mesh.current.position.set(x, (from + to) / 2, z);
     const thin = (syrup ? 0.035 : 0.055) * (1 + Math.sin(clock.elapsedTime * 30) * 0.06);
