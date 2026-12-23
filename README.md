@@ -12,6 +12,8 @@ An interactive 3D coffee bar. A customer walks up and orders. You make the decis
 
 React 19, TypeScript, Vite, React Three Fiber, Tailwind CSS 4 and Zustand. Everything is generated in code, including the barista: no downloaded 3D models, textures or audio files.
 
+**[Play it in your browser](https://juhishaw.github.io/espresso-lab/)**
+
 ![A customer orders a cappuccino from the barista](media/screenshot-shot.jpg)
 
 ## Setup
@@ -33,7 +35,7 @@ npm run dev
 | `npm run build` | Type-check, then build to `dist/` |
 | `npm run preview` | Serve the production build |
 
-`dist/` is a static site, so it runs on any static host. Add `?simple` to the URL to see the 2D view that weak devices get.
+`dist/` is a static site, so it runs on any static host. Every push to `main` is tested and published to GitHub Pages. Add `?simple` to the URL to see the 2D view that weak devices get.
 
 ## How the extraction model works
 
@@ -139,7 +141,7 @@ Decisions worth explaining:
    name: { en: 'Caffeine Drug', hi: 'कैफ़ीन ड्रग' },
    machinePlate: 'CAFFEINE DRUG',
    ```
-   Also update `<title>` and the description in `index.html`. If you change `storageKey`, change the matching key in the small script in `index.html`.
+   Also update `<title>`, the descriptions, and the link preview address and image in `index.html`. If you change `storageKey`, change the matching key in the small script in `index.html`.
 2. **3D machine.** In the same file, `scene` sets the enamel, metal trim and wood colours.
 3. **UI colours.** Edit the variables at the top of `src/index.css`. There is one set per theme. Keep body text at 4.5:1 contrast and control outlines at 3:1.
 4. **Fonts.** Install a font (for example `npm i @fontsource/your-font`), import it in `src/main.tsx`, and put it first in `--font-display` or `--font-body`. Keep a Devanagari font in the list for Hindi.
