@@ -1,10 +1,11 @@
 import { useT } from '../../i18n/useT';
 import { DRINKS } from '../../model/drinks';
-import { FLAVOUR_IDS, FLAVOURS, MAX_PUMPS, totalPumps, totalSugar } from '../../model/flavours';
+import { FLAVOUR_IDS, FLAVOURS, MAX_PUMPS, totalPumps } from '../../model/flavours';
 import { useLab } from '../../store/useLab';
 import { useOrder } from '../../store/useOrder';
 import { pump } from '../../store/workflow';
 import { Icon } from '../icons';
+import { SyrupNote } from '../SyrupNote';
 
 export function FlavourPanel() {
   const t = useT();
@@ -36,7 +37,7 @@ export function FlavourPanel() {
           );
         })}
       </ul>
-      <p className="steady mt-2" role="status">{t('sugar', { pumps: totalPumps(pumps), grams: totalSugar(pumps) })}</p>
+      <SyrupNote />
     </div>
   );
 }

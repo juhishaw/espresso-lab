@@ -39,6 +39,8 @@ interface OrderState {
   setMilk: (milk: MilkId) => void;
   setAssisted: (on: boolean) => void;
   setPump: (flavour: FlavourId, count: number) => void;
+  /** Back to the house recipe, which is no syrup for a plain drink. */
+  resetPumps: () => void;
   teach: (lesson: LessonId) => void;
   /** Throw away everything after the shot, because the shot is being pulled again. */
   resetDrink: () => void;
@@ -72,6 +74,7 @@ export const useOrder = create<OrderState>()((set) => ({
       const room = MAX_PUMPS - totalPumps(s.pumps) + s.pumps[flavour];
       return { pumps: { ...s.pumps, [flavour]: clamp(count, 0, room) }, built: 0 };
     }),
+  resetPumps: () => set((s) => ({ pumps: { ...noPumps(), ...DRINKS[s.drink].pumps }, built: 0 })),
   teach: (lesson) => set({ lesson }),
   resetDrink: () => set(fresh()),
 }));

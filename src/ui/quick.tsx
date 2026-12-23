@@ -21,6 +21,7 @@ import { OrderPicker } from './OrderPicker';
 import { verdictKey } from './Verdict';
 import { SideTabs } from './SideTabs';
 import { RecipeSlider, UseStart } from './panels/EspressoPanel';
+import { SyrupNote } from './SyrupNote';
 
 /** How the menu picture of a drink looks: a textbook version. */
 const portrait = (id: DrinkId) => {
@@ -156,6 +157,7 @@ export function QuickFlavour() {
   const pumps = useOrder((s) => s.pumps);
   const full = totalPumps(pumps) >= MAX_PUMPS;
   return (
+    <div>
     <ul className="grid grid-cols-2 gap-x-2 @xs:gap-x-4 @lg:grid-cols-3">
       {FLAVOUR_IDS.map((id) => {
         const name = FLAVOURS[id].name[lang];
@@ -170,6 +172,8 @@ export function QuickFlavour() {
         );
       })}
     </ul>
+    <SyrupNote short />
+    </div>
   );
 }
 

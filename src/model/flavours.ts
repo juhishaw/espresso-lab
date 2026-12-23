@@ -40,9 +40,11 @@ export const FLAVOURS: Record<FlavourId, Flavour> = {
 };
 
 export const FLAVOUR_IDS = Object.keys(FLAVOURS) as FlavourId[];
-/** Per drink, across all flavours. */
-export const MAX_PUMPS = 4;
+/** Per drink, across all flavours. Only a sanity limit: how sweet to go is the player's choice. */
+export const MAX_PUMPS = 12;
 export const PUMP_ML = 8;
 export const noPumps = (): Pumps => ({ vanilla: 0, caramel: 0, hazelnut: 0, chocolate: 0, cinnamon: 0, cardamom: 0 });
 export const totalPumps = (pumps: Pumps) => FLAVOUR_IDS.reduce((sum, id) => sum + pumps[id], 0);
+/** How sweet the cup is, from its sugar in grams. */
+export const sweetness = (grams: number) => (grams === 0 ? 'none' : grams <= 10 ? 'light' : grams <= 20 ? 'sweet' : 'heavy');
 export const totalSugar = (pumps: Pumps) => FLAVOUR_IDS.reduce((sum, id) => sum + pumps[id] * FLAVOURS[id].sugar, 0);
