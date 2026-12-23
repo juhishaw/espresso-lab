@@ -91,10 +91,9 @@ function cheer(t: number, since: number): Act {
   return idle(0.5, 2.7, { mood: 'happy', right: [-0.62 - up * 0.1, 1.5 + up * 1.35 + sway(t, 6) * 0.07 * up, 0.4], left: [0.62 + up * 0.1, 1.5 + up * 1.35 - sway(t, 6) * 0.07 * up, 0.4] });
 }
 
-/** `film` leaves out the welcome, so the opening can use the same moves. */
-export function act(clock: number, calm: boolean, film = false): Act {
+export function act(clock: number, calm: boolean): Act {
   const { action, time, corner } = stage;
-  const host = film ? 'in' : useHost.getState().stage;
+  const host = useHost.getState().stage;
   const order = useOrder.getState();
   const { recipe, phase, result } = useLab.getState();
   const t = calm ? 0 : clock;

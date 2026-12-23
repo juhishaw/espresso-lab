@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 import { BRAND } from '../brand';
 
-/** The scroll intro is for first visits. Anyone who has been here before goes straight in. */
+/** The welcome clip is for first visits. Anyone who has been here before goes straight in. */
 const KEY = `${BRAND.storageKey}-woken`;
 const seen = () => {
   try {

@@ -11,31 +11,27 @@ import { live } from '../store/shotRunner';
 import { useLab } from '../store/useLab';
 import { useOrder } from '../store/useOrder';
 import { edgeOpacity } from './glassMaterial';
-import { NOISE_GLSL } from './noise';
 import { hands, poseFor, SPOT } from './poses';
 import { GLASS, radiusAt } from './vessels';
 
 const MAX_LAYERS = 6;
 
 /** One mesh fills the inside of the glass. The shader colours it by height and cuts it at the surface. */
-export function liquidMaterial() {
-  const uniforms = { uTops: { value: Array.from({ length: MAX_LAYERS }, () => 0) }, uColours: { value: Array.from({ length: MAX_LAYERS }, () => new Color()) }, uLevel: { value: 0 }, uSwirl: { value: 0 }, uTime: { value: 0 } };
+function liquidMaterial() {
+  const uniforms = { uTops: { value: Array.from({ length: MAX_LAYERS }, () => 0) }, uColours: { value: Array.from({ length: MAX_LAYERS }, () => new Color()) }, uLevel: { value: 0 } };
   const material = new MeshStandardMaterial({ roughness: 0.35 });
   material.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, uniforms);
-    shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nvarying float vShare; varying vec3 vPlace;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvShare = uv.y; vPlace = position;');
+    shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nvarying float vShare;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvShare = uv.y;');
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', `#include <common>\nvarying float vShare; uniform float uTops[${MAX_LAYERS}]; uniform vec3 uColours[${MAX_LAYERS}]; uniform float uLevel, uSwirl, uTime; varying vec3 vPlace;\n${NOISE_GLSL}`)
+      .replace('#include <common>', `#include <common>\nvarying float vShare; uniform float uTops[${MAX_LAYERS}]; uniform vec3 uColours[${MAX_LAYERS}]; uniform float uLevel;`)
       .replace(
         '#include <color_fragment>',
         /* glsl */ `
         if (vShare > uLevel) discard;
-        // Tongues of one layer curling down into the next, while it is being poured.
-        float curl = fbm(vPlace.xy * vec2(1.5, 1.1) + vec2(vPlace.z * 1.3, uTime * 0.25) + 1.6 * fbm(vPlace.zy * 1.2 - uTime * 0.12)) - 0.47;
-        float height = vShare + curl * uSwirl;
         vec3 band = uColours[0];
         // Neighbouring layers bleed into each other a little, as they do in the glass.
-        for (int i = 1; i < ${MAX_LAYERS}; i++) band = mix(band, uColours[i], smoothstep(-0.03 - uSwirl * 0.12, 0.03 + uSwirl * 0.12, height - uTops[i - 1]));
+        for (int i = 1; i < ${MAX_LAYERS}; i++) band = mix(band, uColours[i], smoothstep(-0.03, 0.03, vShare - uTops[i - 1]));
         diffuseColor.rgb = band;`,
       );
   };

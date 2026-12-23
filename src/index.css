@@ -199,46 +199,35 @@
   .sheet::backdrop { background: transparent; }
   @media (max-width: 63.99rem) and (orientation: portrait) { .sheet { width: 100vw; height: 52dvh; margin: auto 0 0 !important; border-left: 0; border-top: 1px solid var(--edge); } }
 
-  /* The scroll intro. */
-  /* The opening film fills the window. The words change colour with the scene behind them. */
-  .wake { position: fixed; inset: 0; overflow: hidden; background: #2b1a10; color: #fff6e8; --ink: #fff6e8; --page: #2b1a10; --line: rgb(255 246 232 / 0.75); --focus: #ffd9a0; touch-action: none; transition: color 0.4s var(--ease); }
-  .wake[data-scene='origin'] { color: #2b1a10; --ink: #2b1a10; --page: #f8f1e6; --line: rgb(43 26 16 / 0.7); --focus: #6d3b10; }
-  .wake-stage { position: absolute; inset: 0; opacity: 0; transition: opacity 0.6s var(--ease); }
-  .wake[data-ready] .wake-stage { opacity: 1; }
-  .wake-shade { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(90deg, rgb(30 16 8 / 0.82) 0%, rgb(30 16 8 / 0.5) 32%, transparent 62%), radial-gradient(ellipse 75% 80% at 60% 50%, transparent 55%, rgb(20 9 4 / 0.55) 100%); transition: opacity 0.4s var(--ease); }
-  .wake[data-scene='origin'] .wake-shade { opacity: 0; }
-  .wake-words { position: absolute; left: clamp(1.25rem, 6vw, 6.5rem); top: 50%; width: min(38rem, 44vw); translate: 0 -46%; opacity: 0; transform: translateY(1.5rem); transition: opacity 0.35s var(--ease), transform 0.6s var(--ease); pointer-events: none; }
-  .wake-words[data-on] { opacity: 1; transform: none; pointer-events: auto; transition-delay: 0.12s; }
-  .wake-words .display { font-size: clamp(2.5rem, min(5.6vw, 12dvh), 6rem); line-height: 1; }
-  .wake-words:nth-of-type(2) .display > :last-child, .wake-words:nth-of-type(3) .display > :last-child, .wake-words:nth-of-type(4) .display > :last-child { font-style: italic; }
-  .wake-number { font-family: var(--font-display); font-size: clamp(1.75rem, 3vw, 2.75rem); color: #e2a663; margin-bottom: 0.6rem; }
-  .wake[data-scene='origin'] .wake-number { color: #8a5120; }
+  /* The welcome. */
+  /* The welcome clip fills the window. He stands right of centre, so the words go on the left, or above him on a phone. */
+  .wake { position: fixed; inset: 0; overflow: hidden; background: #2b1a10; color: #fff6e8; --ink: #fff6e8; --page: #2b1a10; --line: rgb(255 246 232 / 0.75); --focus: #ffd9a0; }
+  .wake-clip { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 62% 50%; }
+  .wake-shade { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(90deg, rgb(30 16 8 / 0.78) 0%, rgb(30 16 8 / 0.45) 34%, transparent 56%); }
+  .wake-words, .wake-play { left: clamp(1.25rem, 6vw, 6.5rem); position: absolute; animation: rise 0.6s var(--ease) both; }
+  .wake-words { bottom: 50%; width: min(38rem, 42vw); translate: 0 4.5rem; }
+  .wake-words .display { font-size: clamp(2.25rem, min(5.4vw, 12dvh), 6rem); line-height: 1; }
   .wake-line { margin-top: 1.25rem; max-width: 26rem; font-size: 1.125rem; line-height: 1.55; }
-  .wake-play { margin-top: 2rem; padding-inline: 2.75rem !important; font-size: 1.125rem; background-color: #f0c98d !important; color: #2b1a10 !important; }
+  .wake-play { top: calc(50% + 6.5rem); padding-inline: 2.75rem !important; font-size: 1.125rem; background-color: #f0c98d !important; color: #2b1a10 !important; }
   .wake-brand { position: absolute; left: clamp(1.25rem, 6vw, 6.5rem); top: 1.6rem; font-family: var(--font-display); font-weight: 600; letter-spacing: 0.2em; text-transform: uppercase; font-size: 1.125rem; }
   :lang(hi) .wake-brand { letter-spacing: 0; }
   :lang(hi) .wake-words .display { line-height: 1.25; }
-  .wake-skip { position: absolute; top: 1rem; right: clamp(1rem, 3vw, 2rem); background-color: rgb(43 26 16 / 0.45); }
-  .wake[data-scene='origin'] .wake-skip { background-color: rgb(248 241 230 / 0.7); }
-  .wake-curtain { position: absolute; inset: -12% 0; background: linear-gradient(180deg, #7a4526, #c98a4b 45%, #7a4526); border-radius: 50% 50% 50% 50% / 5%; }
-  .wake-bar { position: absolute; left: 50%; bottom: max(1rem, env(safe-area-inset-bottom)); translate: -50% 0; display: flex; align-items: center; }
-  .wake-pause { width: 2.75rem; height: 2.75rem; display: grid; place-items: center; }
-  .wake-dot { width: 1.75rem; height: 2.75rem; display: grid; place-items: center; }
-  .wake-dot::after { content: ''; width: 0.5rem; height: 0.5rem; border-radius: 9px; background: currentColor; opacity: 0.6; transition: width 0.4s var(--ease), opacity 0.4s var(--ease); }
-  .wake-dot[aria-current]::after { width: 1.5rem; opacity: 1; }
+  .wake-skip { position: absolute; top: 1rem; right: clamp(1rem, 3vw, 2rem); background-color: rgb(43 26 16 / 0.6); }
   @media (max-aspect-ratio: 1/1) {
-    .wake-shade { background: linear-gradient(180deg, rgb(30 16 8 / 0.85) 0%, rgb(30 16 8 / 0.55) 34%, transparent 55%); }
-    .wake-words { top: 5.25rem; width: auto; right: 1.25rem; translate: none; }
-    .wake-words .display { font-size: clamp(2.125rem, min(11vw, 7dvh), 5rem); }
-    .wake-line { margin-top: 0.75rem; font-size: 1rem; }
-    .wake-play { margin-top: 1rem; }
+    .wake-clip { object-position: 61% 50%; }
+    .wake-shade { background: linear-gradient(180deg, rgb(30 16 8 / 0.88) 0%, rgb(30 16 8 / 0.6) 26%, transparent 42%, transparent 72%, rgb(30 16 8 / 0.7) 100%); }
+    .wake-words { inset: 5rem clamp(1.25rem, 6vw, 6.5rem) auto; width: auto; translate: none; }
+    .wake-words .display { font-size: clamp(2rem, min(10.5vw, 6dvh), 5rem); }
+    .wake-line { margin-top: 0.6rem; font-size: 1rem; }
+    .wake-play { top: auto; bottom: max(1.5rem, env(safe-area-inset-bottom)); right: clamp(1.25rem, 6vw, 6.5rem); max-width: 28rem; }
     .wake-brand { font-size: 1rem; }
   }
+  @media (max-height: 640px) and (max-aspect-ratio: 1/1) { .wake-line { display: none; } }
   @media (max-width: 359px) { .wake-brand { font-size: 0.8125rem; letter-spacing: 0.1em; top: 1.85rem; } }
-  @media (max-height: 480px) {
-    .wake-words { translate: 0 -48%; }
+  @media (max-height: 480px) and (min-aspect-ratio: 1/1) {
+    .wake-words { translate: 0 2.5rem; }
     .wake-line { margin-top: 0.5rem; font-size: 1rem; line-height: 1.4; }
-    .wake-play { margin-top: 0.75rem; }
+    .wake-play { top: calc(50% + 3.5rem); }
   }
 
   /* A shop tag on a string. */

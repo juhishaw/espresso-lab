@@ -12,14 +12,14 @@ An interactive 3D coffee bar. A customer walks up and orders. You make the decis
 - **A cue to stop.** The panel shows what to wait for, then says "Stop now". Behind the machine, a giant bean opens as the shot nears its sweet zone.
 - **Relax mode.** No scores and a slower pace, with rain, café murmur and soft music, all made in code.
 - **A tip jar.** Spend tips on plants, lamps, cups, wall colours, and the barista's clothes and hair.
-- **An opening film.** Drawn live in 3D, not a video file. It plays by itself; scroll, swipe or use the arrow keys to move through it. On a first visit only, and you can skip it.
+- **A warm welcome.** On a first visit, a five-second clip of the barista tipping his cap. You can skip it, and it is a still picture if you prefer reduced motion.
 - **One question at a time.** The bar takes one side of the screen and a quiet panel holds the next decision. Tap the line under it for a short lesson, or **Details** for everything else.
 
-React 19, TypeScript, Vite, React Three Fiber, Tailwind CSS 4 and Zustand. Everything is generated in code, including the barista: no downloaded 3D models, textures or audio files.
+React 19, TypeScript, Vite, React Three Fiber, Tailwind CSS 4 and Zustand. Everything in the game is generated in code, including the barista: no downloaded 3D models, textures or audio files. The one exception is the welcome clip, which was made with AI (GPT Image and Kling, through Higgsfield) from a picture of the game's barista.
 
 **[Play it in your browser](https://juhishaw.github.io/espresso-lab/)**
 
-![The opening film: a tiny barista grinds coffee while beans jump out of the hopper](media/screenshot-intro.jpg)
+![The welcome: a tiny barista leans on a cappuccino as tall as he is](media/screenshot-intro.jpg)
 
 ![Pulling a shot: the giant bean opens as the coffee nears its sweet zone](media/screenshot-shot.jpg)
 
@@ -119,7 +119,6 @@ The guide score compares your cup with a reference poured by the same simulator 
 - **The barista.** [`act.ts`](src/scene/act.ts) works out what the tiny barista should be doing from the state of the game: where to stand, where each hand goes and what face to pull. [`MiniBarista.tsx`](src/scene/MiniBarista.tsx) springs towards it.
 - **One body for everyone.** [`Folk.tsx`](src/scene/Folk.tsx) is the shared character: jointed arms and legs that reach for real points, and feet that stay planted while walking. The barista and the customers differ only in skin, hair and clothes.
 - **Movement.** [`poses.ts`](src/scene/poses.ts) holds keyframes for the hands and tools.
-- **The opening film.** [`WakeScene.tsx`](src/scene/WakeScene.tsx) works everything out from one clock, so it runs forwards and backwards. [`Lens.tsx`](src/scene/Lens.tsx) blurs the café behind by drawing it small and separately.
 - **Timing.** [`director.ts`](src/store/director.ts) plays one action at a time and then calls the next step, so the order still works without the 3D view.
 
 ## Architecture

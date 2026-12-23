@@ -10,7 +10,7 @@ import { stage } from '../store/director';
 import { liveMilk } from '../store/milkRunner';
 import { useOrder } from '../store/useOrder';
 import { useColour, useShop } from '../store/useShop';
-import { act, FAR, type Act } from './act';
+import { act, FAR } from './act';
 import { Cloth, Folk, SIDES, useFolk, type Look } from './Folk';
 import { bubble, guest } from './guestSpot';
 import { clamp, damp } from './layout';
@@ -21,8 +21,7 @@ import { GLASS } from './vessels';
 const HAIR = '#2b1710';
 const top = new Vector3();
 
-/** `script` replaces the game's own directions, for the film at the start. */
-export function MiniBarista({ calm, script }: { calm: boolean; script?: (clock: number) => Act }) {
+export function MiniBarista({ calm }: { calm: boolean }) {
   const { rig, m, drive } = useFolk();
   const cap = useRef<Group>(null);
   const fan = useRef<Group>(null);
@@ -37,9 +36,9 @@ export function MiniBarista({ calm, script }: { calm: boolean; script?: (clock: 
 
   useFrame(({ camera, size }, delta) => {
     const dt = Math.min(delta, 0.05);
-    if (!script) steerTools(m.clock, calm, dt);
-    const a = script ? script(m.clock) : act(m.clock, calm);
-    if (!a.look && !script && stage.action === 'idle' && guest.here && useOrder.getState().station === 'drink') a.look = [guest.x, 2.5, guest.z];
+    steerTools(m.clock, calm, dt);
+    const a = act(m.clock, calm);
+    if (!a.look && stage.action === 'idle' && guest.here && useOrder.getState().station === 'drink') a.look = [guest.x, 2.5, guest.z];
     drive(a, delta, calm, FAR);
 
     const lift = damp(cap.current?.userData.lift ?? 0, a.cap ?? 0, calm ? 1e3 : 9, dt);

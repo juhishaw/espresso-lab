@@ -119,29 +119,3 @@ export function fabricTexture(): CanvasTexture {
   texture.repeat.set(9, 7);
   return texture;
 }
-
-/** Pale travertine: soft clouds, and small dark pits in rows. Tinted by the material. */
-export function stoneTexture(): CanvasTexture {
-  const texture = paint(1024, 512, (ctx) => {
-    ctx.fillStyle = '#d6d2cc';
-    ctx.fillRect(0, 0, 1024, 512);
-    for (let i = 0; i < 260; i++) {
-      const [x, y, r] = [Math.random() * 1024, Math.random() * 512, 30 + Math.random() * 90];
-      const g = ctx.createRadialGradient(x, y, 0, x, y, r);
-      const tone = Math.random() > 0.5 ? '255,250,240' : '150,140,128';
-      g.addColorStop(0, `rgba(${tone},0.16)`);
-      g.addColorStop(1, `rgba(${tone},0)`);
-      ctx.fillStyle = g;
-      ctx.fillRect(x - r, y - r, r * 2, r * 2);
-    }
-    for (let i = 0; i < 520; i++) {
-      ctx.fillStyle = `rgba(88,74,60,${0.15 + Math.random() * 0.35})`;
-      ctx.beginPath();
-      ctx.ellipse(Math.random() * 1024, Math.round(Math.random() * 26) * 20 + Math.random() * 7, 1 + Math.random() * 6, 0.8 + Math.random() * 1.6, 0, 0, Math.PI * 2);
-      ctx.fill();
-    }
-  });
-  texture.wrapS = texture.wrapT = RepeatWrapping;
-  texture.repeat.set(9, 0.9);
-  return texture;
-}
