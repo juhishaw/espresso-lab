@@ -2,6 +2,8 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { FLAVOUR_IDS } from '../model/flavours';
 import { ACTIONS, CORNER, stage, type Action } from '../store/director';
+import { METHOD_IDS, METHODS } from '../model/brew';
+import { useBrew } from '../store/useBrew';
 import { buildFigure } from './figure';
 import { poseFor, sample } from './poses';
 
@@ -51,5 +53,23 @@ describe('the barista', () => {
         last = p;
       }
     }
+  });
+});
+
+describe('the brew bar', () => {
+  it.each(METHOD_IDS)('%s: every step is within reach', (method) => {
+    METHODS[method].steps.forEach((step, i) => {
+      useBrew.setState({ active: true, method, step: i, busy: true });
+      const { frames, busy = [0, 0, 0] } = poseFor('hand', 1, 0);
+      const length = step.seconds ?? 3;
+      expect(frames.at(-1)!.t).toBeLessThanOrEqual(length + 1e-6);
+      for (let t = 0; t <= length; t += 0.05) {
+        const p = sample(frames, t);
+        const extra = busy[0] + busy[1];
+        expect(Math.hypot(p.right[0] - (p.x - 1.95), p.right[1] - 5.4, p.right[2] + 2.5) + extra, `${step.id} right at ${t.toFixed(2)}s`).toBeLessThan(ARM + 0.6);
+        expect(Math.hypot(p.left[0] - (p.x + 1.95), p.left[1] - 5.4, p.left[2] + 2.5), `${step.id} left at ${t.toFixed(2)}s`).toBeLessThan(ARM);
+      }
+    });
+    useBrew.setState({ active: false, step: -1, busy: false });
   });
 });

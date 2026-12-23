@@ -28,6 +28,8 @@ interface OrderState {
   built: number;
   /** Looking down into the finished cup instead of at the guest. */
   closeUp: boolean;
+  /** The menu being looked at, if it is not the one the chosen drink is on. */
+  menuSide: 'hot' | 'cold' | null;
   /** What the lesson card is explaining. */
   lesson: LessonId;
 
@@ -55,12 +57,13 @@ export const useOrder = create<OrderState>()((set) => ({
   assisted: true,
   art: 'heart',
   closeUp: false,
+  menuSide: null,
   pumps: noPumps(),
   lesson: 'drink',
   ...fresh(),
 
   goTo: (station) => set({ station, lesson: FIRST_LESSON[station] }),
-  setDrink: (drink) => set({ drink, pumps: { ...noPumps(), ...DRINKS[drink].pumps }, ...fresh() }),
+  setDrink: (drink) => set({ drink, menuSide: null, pumps: { ...noPumps(), ...DRINKS[drink].pumps }, ...fresh() }),
   setPrepped: (prepped) => set({ prepped }),
   setMilk: (milk) => set({ milk, ...fresh() }),
   setAssisted: (assisted) => set({ assisted }),

@@ -6,6 +6,7 @@ import { useLab } from '../store/useLab';
 import { useReducedMotion } from '../ui/useMedia';
 import { Barista } from './Barista';
 import { BarTools } from './BarTools';
+import { BrewBar } from './BrewBar';
 import { Cafe, MOODS } from './Cafe';
 import { CameraRig } from './CameraRig';
 import { CupAndScale } from './CupAndScale';
@@ -21,15 +22,15 @@ export default function Scene({ onContextLost }: { onContextLost: () => void }) 
   const paused = useLab((s) => s.latteOpen);
   const calm = useReducedMotion();
   const [quality, setQuality] = useState(1);
-  // Beyond 1.5x, extra pixels cost a lot and are hard to see on a moving scene.
-  const maxDpr = Math.min(window.devicePixelRatio, 1.5);
+  // Sharp edges matter more than a steady 60, so a slow device drops to 1.5x at the lowest and never to a jagged picture.
+  const sharpest = Math.min(window.devicePixelRatio, 2);
+  const dpr = Math.max(Math.min(sharpest, 1.5), sharpest * quality);
   const { steam } = MOODS[theme];
 
   return (
     <Canvas
       shadows="percentage"
-      // Resolution drops before frame rate does.
-      dpr={Math.max(0.75, maxDpr * quality)}
+      dpr={dpr}
       frameloop={paused ? 'never' : 'always'}
       camera={{ fov: 30, near: 1, far: 120, position: [2, 6, 22] }}
       gl={{ antialias: true, powerPreference: 'high-performance' }}
@@ -45,6 +46,7 @@ export default function Scene({ onContextLost }: { onContextLost: () => void }) 
       <Customer calm={calm} />
       <DrinkGlass />
       <BarTools />
+      <BrewBar steam={steam} calm={calm} />
       <group position={SPOT.bar} rotation-y={SPOT.barTurn}>
         <Machine />
         <CupAndScale calm={calm} />

@@ -6,6 +6,8 @@ An interactive 3D coffee bar. A customer walks up and orders. You make the decis
 - **12 drinks.** Hot: espresso, Americano, cappuccino, flat white, latte, mocha. Cold: iced Americano, iced latte, iced caramel macchiato, iced mocha, espresso tonic, shakerato.
 - **6 beans.** Yirgacheffe, Nyeri, Huila, Chikmagalur, Cerrado and Mandheling, from light to dark roast. Each one changes the physics as well as the tasting notes.
 - **4 milks and 6 syrups.** Froth by hand or let the barista guide the wand.
+- **A brew bar.** South Indian filter coffee, moka pot, French press and Chemex. Grind, pour, wait and press by hand, or switch to auto-pilot and watch. You can take over at any step.
+- **Close-ups with sound.** The hand grinder is filmed from three angles, with crunching beans, pouring water and drips made in code.
 - **Coffee art.** Choose a heart, tulip or rosetta, or pour your own.
 - **A cue to stop.** The dock shows what to wait for, then says "Stop now".
 - **One question at a time.** The bar fills the screen and a small dock holds the next decision. Tap the line under it for a short lesson, or **Details** for everything else.
@@ -36,6 +38,10 @@ npm run dev
 | `npm run preview` | Serve the production build |
 
 `dist/` is a static site, so it runs on any static host. Every push to `main` is tested and published to GitHub Pages. Add `?simple` to the URL to see the 2D view that weak devices get.
+
+## How the brew bar works
+
+Each brewer is a list of steps in [`src/model/brew.ts`](src/model/brew.ts). A step either plays once, or counts up until you stop it: grams poured, minutes steeped. The dock, the barista and the 3D brewers all read that same list, so a new brewer needs a list, a model of the pot, and no new screens. The score starts at 100 and drops for a wrong grind or a missed target, and the biggest miss becomes the tip.
 
 ## How the extraction model works
 

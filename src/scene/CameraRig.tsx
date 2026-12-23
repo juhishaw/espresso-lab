@@ -8,6 +8,7 @@ import { useEffect, useRef, type ComponentRef } from 'react';
 import { MathUtils, Spherical, Vector3, type PerspectiveCamera } from 'three';
 import { DRINKS } from '../model/drinks';
 import { useAction, type Action } from '../store/director';
+import { stepNow, useBrew } from '../store/useBrew';
 import { useLab } from '../store/useLab';
 import { useOrder } from '../store/useOrder';
 import { onCamera } from './cameraCommands';
@@ -27,7 +28,7 @@ const VIEWS = {
   tamp: { target: [4.2, 5, -0.4], radius: 22.5, theta: 0.05, phi: 1.2 },
   machine: { target: [0, 5, -0.6], radius: 23, theta: 0.2, phi: 1.36 },
   shot: { target: [-1.3, 4.3, -0.4], radius: 18.5, theta: 0.22, phi: 1.36 },
-  steam: { target: [-0.2, 5, -0.8], radius: 22, theta: 0.2, phi: 1.24 },
+  steam: { target: [-0.2, 2.7, -0.5], radius: 11.5, theta: 0.1, phi: 1.08 },
   whisk: { target: [1.8, 5, -0.4], radius: 22.5, theta: 0.05, phi: 1.24 },
   syrups: { target: [14.4, 5, -0.4], radius: 22.5, theta: 0.05, phi: 1.28 },
   build: { target: [2.7, 5, -0.4], radius: 22.5, theta: -0.05, phi: 1.26 },
@@ -35,13 +36,30 @@ const VIEWS = {
   served: { target: [2.7, 2, 2.3], radius: 12, theta: -0.1, phi: 1 },
   artWait: { target: [25.7, 4.8, -0.2], radius: 22, theta: -0.05, phi: 1.14 },
   artServed: { target: [25.7, 1.7, 2.3], radius: 10.5, theta: -0.05, phi: 0.62 },
+  /** The brew bar, and three close-ups of the hand grinder. */
+  brew: { target: [37.2, 5, -0.4], radius: 23.5, theta: 0.06, phi: 1.24 },
+  brewClose: { target: [37.6, 2.5, 0.7], radius: 14, theta: 0.12, phi: 1.12 },
+  brewTall: { target: [38, 3.1, 0.7], radius: 16.5, theta: 0.1, phi: 1.2 },
+  brewCup: { target: [38.4, 1.8, 1], radius: 12.5, theta: 0.12, phi: 1.02 },
+  millJar: { target: [34.4, 1, 1.1], radius: 6, theta: 0.35, phi: 1.3 },
+  millBeans: { target: [34.4, 2.2, 1.1], radius: 6.5, theta: 0.3, phi: 0.86 },
+  millHand: { target: [34.6, 1.7, 0.9], radius: 10, theta: -0.45, phi: 1.16 },
 } satisfies Record<string, View>;
+const MILL = ['millHand', 'millBeans', 'millJar'] as const;
 
 function useView(): keyof typeof VIEWS {
   const { station, frothing, built, drink, closeUp } = useOrder();
   const action: Action = useAction((s) => s.action);
   const phase = useLab((s) => s.phase);
   const spec = DRINKS[drink];
+  const brew = useBrew();
+  if (brew.active) {
+    const step = stepNow(brew);
+    if (!step) return brew.step < 0 ? 'brew' : 'brewCup';
+    if (step.act === 'grind') return brew.busy ? MILL[brew.shot]! : 'millHand';
+    if (step.act === 'pull' || step.act === 'milk') return 'brewTall';
+    return brew.method === 'chemex' || step.act === 'press' ? 'brewTall' : 'brewClose';
+  }
   if (action === 'grind' || action === 'beans') return 'grinder';
   if (action === 'tamp') return 'tamp';
   if (action === 'lock') return 'machine';
@@ -58,7 +76,7 @@ function useView(): keyof typeof VIEWS {
   return 'guest';
 }
 
-const ZOOM = { min: 6, max: 46 };
+const ZOOM = { min: 4.5, max: 46 };
 const TURN_LIMIT = 1.3;
 /** Height the dock and header usually take. The scene is centred in what is left. */
 const DOCK = { wide: 215, narrow: 300 };
@@ -113,7 +131,7 @@ export function CameraRig({ calm }: { calm: boolean }) {
     const g = goal.current;
     if (!c || !g) return;
     const now = s.current.setFromVector3(offset.current.copy(camera.position).sub(c.target));
-    const ease = calm || !started.current ? 1 : 1 - Math.exp(-Math.min(dt, 0.05) * 2.6);
+    const ease = calm || !started.current || c.target.distanceTo(g.target) > 30 ? 1 : 1 - Math.exp(-Math.min(dt, 0.05) * 2.6);
     started.current = true;
     now.theta += (g.theta - now.theta) * ease;
     now.phi += (g.phi - now.phi) * ease;

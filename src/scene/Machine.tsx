@@ -220,36 +220,21 @@ function Gauge({ position }: { position: [number, number, number] }) {
   );
 }
 
+/** Hangs beside the machine, and swings out over the counter to froth milk where you can see it. */
 function SteamWand() {
-  const curve = useMemo(
-    () =>
-      new CatmullRomCurve3([
-        new Vector3(2.02, 4.25, -1.1),
-        new Vector3(2.02, 3.9, -1.05),
-        new Vector3(2.12, 3.1, -0.65),
-        new Vector3(2.18, 2, -0.35),
-        new Vector3(2.1, 1.45, -0.22),
-      ]),
-    [],
-  );
+  const arm = useRef<Group>(null);
+  const curve = useMemo(() => new CatmullRomCurve3([[0, 0.05, 0], [0, -0.3, 0.1], [0, -1.05, 0.85], [0, -2.1, 1.62], [0, -2.72, 1.9]].map(([x, y, z]) => new Vector3(x, y, z))), []);
+  useFrame((_, dt) => {
+    if (arm.current) arm.current.rotation.y += ((stage.action === 'steam' ? 0.7 : 0) - arm.current.rotation.y) * (1 - Math.exp(-dt * 9));
+  });
   return (
-    <group>
-      <mesh castShadow>
-        <tubeGeometry args={[curve, 40, 0.065, 14]} />
-        <Chrome />
-      </mesh>
-      <mesh position={[2.1, 1.42, -0.21]} castShadow>
-        <sphereGeometry args={[0.095, 20, 14]} />
-        <Chrome />
-      </mesh>
-      <mesh position={[2.02, 4.16, -1.1]} castShadow>
-        <sphereGeometry args={[0.17, 24, 16]} />
-        <Brass />
-      </mesh>
-      <mesh position={[2.13, 3.02, -0.62]} rotation-x={0.33} castShadow>
-        <cylinderGeometry args={[0.1, 0.1, 0.5, 18]} />
-        <meshStandardMaterial color="#17110e" roughness={0.75} />
-      </mesh>
+    <group position={[2.02, 4.16, -1.1]}>
+      <mesh castShadow><sphereGeometry args={[0.17, 24, 16]} /><Brass /></mesh>
+      <group ref={arm}>
+        <mesh castShadow><tubeGeometry args={[curve, 48, 0.065, 18]} /><Chrome /></mesh>
+        <mesh position={[0, -2.74, 1.905]} castShadow><sphereGeometry args={[0.095, 24, 18]} /><Chrome /></mesh>
+        <mesh position={[0, -1.35, 1.09]} rotation-x={0.82} castShadow><cylinderGeometry args={[0.1, 0.1, 0.55, 22]} /><meshStandardMaterial color="#17110e" roughness={0.75} /></mesh>
+      </group>
     </group>
   );
 }

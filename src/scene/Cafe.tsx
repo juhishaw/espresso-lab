@@ -2,20 +2,20 @@
 import { Environment, Lightformer } from '@react-three/drei';
 import { useFrame } from '@react-three/fiber';
 import { useLayoutEffect, useMemo, useRef } from 'react';
-import { Object3D, SphereGeometry, type Group, type InstancedMesh } from 'three';
+import { AdditiveBlending, Object3D, SphereGeometry, type Group, type InstancedMesh } from 'three';
 import { BEANS } from '../model/beans';
 import { stage } from '../store/director';
 import { useLab, type Theme } from '../store/useLab';
-import { woodTexture } from './textures';
+import { glowTexture, woodTexture } from './textures';
 
 export const MOODS = {
   dark: {
     background: '#14211f', wall: '#3f6b63', counter: '#b07f55', steam: '#f8f4ee',
-    ambient: 1.25, key: 780, keyColour: '#fff1df', rim: 130, wash: 34, environment: 1,
+    ambient: 1.6, key: 780, keyColour: '#fff1df', rim: 130, glow: 0.32, environment: 1.05,
   },
   light: {
     background: '#dfddd9', wall: '#cfe0d8', counter: '#c19a72', steam: '#ffffff',
-    ambient: 1.5, key: 480, keyColour: '#fff5e8', rim: 60, wash: 14, environment: 1,
+    ambient: 1.75, key: 480, keyColour: '#fff5e8', rim: 60, glow: 0.16, environment: 1.05,
   },
 } as const;
 
@@ -24,7 +24,7 @@ export function Cafe({ theme }: { theme: Theme }) {
   // One per counter, so the grain is the same size on both.
   const wood = useMemo(
     () =>
-      [8, 2.4].map((x) => {
+      [8, 3.7].map((x) => {
         const t = woodTexture();
         t.repeat.set(x, 1.6);
         return t;
@@ -39,10 +39,6 @@ export function Cafe({ theme }: { theme: Theme }) {
 
       <hemisphereLight args={['#ffe9cf', '#2a1710', mood.ambient]} />
       <KeyLight intensity={mood.key} colour={mood.keyColour} rim={mood.rim} />
-      {/* Warm pools of light on the back wall, as if from pendant lamps out of frame */}
-      {[-6.5, 9, 20, 31].map((x) => (
-        <pointLight key={x} position={[x, 8.5, -5.8]} intensity={mood.wash} color="#ffe6cc" distance={14} />
-      ))}
 
       {/* Reflections: a handful of soft boxes rendered once into a cube map. No HDR download. */}
       <Environment key={theme} resolution={256} frames={1} environmentIntensity={mood.environment}>
@@ -57,7 +53,7 @@ export function Cafe({ theme }: { theme: Theme }) {
       {(
         [
           [-30.6, -1.3, 60, 13],
-          [16.4, 1.2, 34, 5.8],
+          [25.4, 1.2, 52, 5.8],
         ] as const
       ).map(([x, z, w, d], i) => (
         <mesh key={x} position={[x, -0.3, z + 1]} receiveShadow>
@@ -70,8 +66,9 @@ export function Cafe({ theme }: { theme: Theme }) {
         <meshStandardMaterial color={mood.wall} roughness={0.95} />
       </mesh>
 
-      <Shelves />
-      <Lamps />
+      <Shelves at={-3.6} />
+      <Shelves at={33.4} />
+      <Lamps glow={mood.glow} />
       <Beans />
     </group>
   );
@@ -81,8 +78,14 @@ export function Cafe({ theme }: { theme: Theme }) {
 function KeyLight({ intensity, colour, rim }: { intensity: number; colour: string; rim: number }) {
   const rig = useRef<Group>(null);
   const aim = useMemo(() => new Object3D(), []);
-  useFrame((_, dt) => {
-    if (rig.current) rig.current.position.x += (stage.corner - rig.current.position.x) * (1 - Math.exp(-dt * 2.4));
+  const odd = useRef(false);
+  useFrame(({ gl }, dt) => {
+    // Shadows move slowly enough to redraw on every other frame.
+    gl.shadowMap.autoUpdate = false;
+    gl.shadowMap.needsUpdate = odd.current = !odd.current;
+    if (!rig.current) return;
+    const gap = stage.corner - rig.current.position.x;
+    rig.current.position.x += gap * (Math.abs(gap) > 30 ? 1 : 1 - Math.exp(-dt * 2.4));
   });
   return (
     <group ref={rig}>
@@ -101,20 +104,21 @@ function KeyLight({ intensity, colour, rim }: { intensity: number; colour: strin
         shadow-radius={6}
       />
       <pointLight position={[8.5, 9.5, -5.6]} intensity={rim} color="#fff0dd" distance={16} />
-      {/* Soft fill on the face, which looks down most of the time */}
-      <pointLight position={[8, 7, 9.5]} intensity={rim * 0.9} color="#fff4e8" distance={18} />
     </group>
   );
 }
 
 /** Brass pendant lamps along the bar, with a glowing globe in each. */
-function Lamps() {
+function Lamps({ glow }: { glow: number }) {
+  const pool = useMemo(glowTexture, []);
   return (
     <>
-      {[-7.5, 9, 20, 31].map((x) => (
+      {[-7.5, 9, 20, 31, 41.5].map((x) => (
         <group key={x} position={[x, 11.2, -5.4]}>
           <mesh position-y={5}><cylinderGeometry args={[0.03, 0.03, 9, 8]} /><meshStandardMaterial color="#2a2622" /></mesh>
           <mesh position-y={0.6}><cylinderGeometry args={[0.12, 0.34, 0.5, 28]} /><meshStandardMaterial color="#c79a55" metalness={1} roughness={0.3} /></mesh>
+          {/* Its light on the wall is painted. Real point lights here cost more than half of every frame. */}
+          <mesh position={[0, -1.6, -2.05]}><planeGeometry args={[17, 15]} /><meshBasicMaterial map={pool} color="#ffe2b8" transparent opacity={glow} blending={AdditiveBlending} depthWrite={false} fog={false} /></mesh>
           <mesh><sphereGeometry args={[0.62, 32, 24]} /><meshStandardMaterial color="#fff2dc" emissive="#ffd9a0" emissiveIntensity={1.4} roughness={0.4} /></mesh>
         </group>
       ))}
@@ -123,9 +127,9 @@ function Lamps() {
 }
 
 /** Two plain shelves with jars, in the same warm palette. */
-function Shelves() {
+function Shelves({ at }: { at: number }) {
   return (
-    <group position={[-3.6, 9.4, -6.9]}>
+    <group position={[at, 9.4, -6.9]}>
       {[0, 2.7].map((y) => (
         <mesh key={y} position-y={y}><boxGeometry args={[9, 0.12, 1]} /><meshStandardMaterial color="#4a3526" roughness={0.8} /></mesh>
       ))}

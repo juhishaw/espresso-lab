@@ -6,7 +6,7 @@ import { CanvasTexture, Color, LatheGeometry, MeshStandardMaterial, SRGBColorSpa
 import { ART_SIZE, advanceArt, artPour, paintArt } from '../latte/cupArt';
 import { cremaColour } from '../model/coffeeColour';
 import { DRINKS, layersOf, stack, type VesselId } from '../model/drinks';
-import { stage } from '../store/director';
+import { CORNER, stage } from '../store/director';
 import { live } from '../store/shotRunner';
 import { useLab } from '../store/useLab';
 import { useOrder } from '../store/useOrder';
@@ -83,6 +83,9 @@ export function DrinkGlass() {
 
   useFrame((_, delta) => {
     if (!root.current || !body.current || !top.current || !ice.current) return;
+    // The brew bar has its own cups.
+    root.current.visible = stage.corner !== CORNER.brew;
+    if (!root.current.visible) return;
     const dt = Math.min(delta, 0.05);
     const { built, pumps, milkState, drink: drinkId } = useOrder.getState();
     const drink = DRINKS[drinkId];

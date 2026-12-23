@@ -4,6 +4,8 @@ import { BRAND } from './brand';
 import { useT } from './i18n/useT';
 import { useLab } from './store/useLab';
 import { Announcer } from './ui/Announcer';
+import { useBrew } from './store/useBrew';
+import { BrewDock } from './ui/BrewDock';
 import { Dock } from './ui/Dock';
 import { Guest } from './ui/Guest';
 import { Header } from './ui/Header';
@@ -13,6 +15,7 @@ const LatteArt = lazy(() => import('./latte/LatteArt'));
 
 export function App() {
   const t = useT();
+  const brewing = useBrew((s) => s.active);
   const { theme, lang, latteOpen } = useLab();
 
   useEffect(() => {
@@ -34,8 +37,7 @@ export function App() {
       <main className="relative h-dvh min-h-[17rem] overflow-hidden">
         <SceneStage />
         <div className="pointer-events-none absolute inset-x-0 top-0 h-28 bg-linear-to-b from-page to-transparent" aria-hidden="true" />
-        <Guest />
-        <Dock />
+        {brewing ? <BrewDock /> : <><Guest /><Dock /></>}
       </main>
       <Announcer />
       {latteOpen && (

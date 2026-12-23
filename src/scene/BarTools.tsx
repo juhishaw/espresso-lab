@@ -18,10 +18,10 @@ import { PortafilterModel } from './Machine';
 import { hands, poseFor, SPOT, type Item } from './poses';
 import { GLASS } from './vessels';
 
-const Steel = ({ rough = 0.22 }: { rough?: number }) => <meshStandardMaterial color="#cfcdca" metalness={1} roughness={rough} />;
-const Black = () => <meshStandardMaterial color="#1a1918" roughness={0.6} metalness={0.2} />;
-const Clear = () => <meshStandardMaterial color="#f4f6f6" transparent roughness={0.05} envMapIntensity={2} depthWrite={false} onBeforeCompile={edgeOpacity} />;
-const v2 = (points: [number, number][]) => points.map(([x, y]) => new Vector2(x, y));
+export const Steel = ({ rough = 0.22 }: { rough?: number }) => <meshStandardMaterial color="#cfcdca" metalness={1} roughness={rough} />;
+export const Black = () => <meshStandardMaterial color="#1a1918" roughness={0.6} metalness={0.2} />;
+export const Clear = () => <meshStandardMaterial color="#f4f6f6" transparent roughness={0.05} envMapIntensity={2} depthWrite={false} onBeforeCompile={edgeOpacity} />;
+export const v2 = (points: [number, number][]) => points.map(([x, y]) => new Vector2(x, y));
 
 export function BarTools() {
   return (
@@ -165,6 +165,50 @@ export function Jug() {
   );
 }
 
+const BUBBLES = 26;
+/** The jug at the steam wand, with a slice left out of the wall so you can watch the milk turn and the foam grow. */
+function Pitcher() {
+  const wall = useMemo(() => v2([[0.001, 0], [0.5, 0], [0.56, 0.06], [0.57, 0.5], [0.44, 1.08], [0.48, 1.36], [0.45, 1.36], [0.4, 1.08], [0.53, 0.5], [0.5, 0.1], [0.001, 0.08]]), []);
+  const milk = useRef<Mesh>(null);
+  const foam = useRef<Mesh>(null);
+  const bubbles = useRef<InstancedMesh>(null);
+  const d = useMemo(() => new Object3D(), []);
+  useFrame(({ clock }) => {
+    if (!milk.current || !foam.current || !bubbles.current) return;
+    const thick = 0.02 + (liveMilk.state.foam / 60) * 0.42;
+    milk.current.scale.y = 0.5;
+    milk.current.position.y = 0.08 + 0.25;
+    foam.current.scale.y = thick;
+    foam.current.position.y = 0.58 + thick / 2;
+    // Bubbles ride round with the whirlpool: big while air goes in, tiny once it is being polished.
+    const swirl = liveMilk.wand === 'swirl';
+    for (let i = 0; i < BUBBLES; i++) {
+      const r = 0.12 + ((i * 0.618) % 1) * 0.28;
+      const a = i * 2.4 + clock.elapsedTime * (swirl ? 6 : 2.5) * (1.3 - r);
+      d.position.set(Math.cos(a) * r, 0.585 + thick, Math.sin(a) * r);
+      d.scale.setScalar((swirl ? 0.016 : 0.045) * (0.6 + ((i * 7) % 5) * 0.16));
+      d.updateMatrix();
+      bubbles.current.setMatrixAt(i, d.matrix);
+    }
+    bubbles.current.instanceMatrix.needsUpdate = true;
+  });
+  return (
+    <group>
+      <mesh castShadow><latheGeometry args={[wall, 60, Math.PI + 0.75, Math.PI * 2 - 1.5]} /><meshStandardMaterial color="#d8d5d0" metalness={0.85} roughness={0.28} side={2} /></mesh>
+      <mesh ref={milk}><cylinderGeometry args={[0.5, 0.5, 1, 40]} /><meshStandardMaterial color="#f1e4cf" roughness={0.4} /></mesh>
+      <mesh ref={foam}><cylinderGeometry args={[0.43, 0.49, 1, 40]} /><meshStandardMaterial color="#fffaf0" roughness={0.8} /></mesh>
+      <instancedMesh ref={bubbles} args={[undefined, undefined, BUBBLES]} frustumCulled={false}><sphereGeometry args={[1, 12, 10]} /><meshStandardMaterial color="#ffffff" roughness={0.3} /></instancedMesh>
+      <mesh position={[-0.52, 0.75, 0]} rotation-z={Math.PI / 2} castShadow><torusGeometry args={[0.33, 0.06, 14, 32, Math.PI]} /><Steel /></mesh>
+    </group>
+  );
+}
+
+/** The small steel cup that goes with South Indian coffee. */
+export function Tumbler() {
+  const wall = useMemo(() => v2([[0.001, 0], [0.3, 0], [0.32, 0.04], [0.37, 1.18], [0.44, 1.25], [0.35, 1.18], [0.3, 0.07], [0.001, 0.06]]), []);
+  return <mesh castShadow><latheGeometry args={[wall, 40]} /><meshStandardMaterial color="#dedbd6" metalness={0.72} roughness={0.28} side={2} /></mesh>;
+}
+
 /** Each item is drawn with its grip at the origin and its spout towards +x. */
 const ITEMS: Record<Exclude<Item, 'vessel' | 'portafilter'>, () => ReactNode> = {
   bag: () => (
@@ -174,6 +218,7 @@ const ITEMS: Record<Exclude<Item, 'vessel' | 'portafilter'>, () => ReactNode> = 
     </group>
   ),
   jug: () => <group position={[0.8, -0.75, 0]}><Jug /></group>,
+  pitcher: () => <group position={[0.85, -0.75, 0]}><Pitcher /></group>,
   whisk: () => (
     <group position={[0.12, -0.15, 0]}>
       <mesh castShadow><cylinderGeometry args={[0.17, 0.14, 0.95, 20]} /><Black /></mesh>
@@ -215,6 +260,26 @@ const ITEMS: Record<Exclude<Item, 'vessel' | 'portafilter'>, () => ReactNode> = 
       <mesh position={[1.15, 0.1, 0]} scale={[0.28, 0.16, 0.2]}><sphereGeometry args={[1, 24, 14]} /><meshStandardMaterial color="#f9f1e4" roughness={0.7} /></mesh>
     </group>
   ),
+  jar: () => (
+    <group position={[0.55, -0.35, 0]}>
+      <mesh position-y={-0.12}><cylinderGeometry args={[0.34, 0.33, 0.5, 28]} /><meshStandardMaterial color="#4a2a17" roughness={1} /></mesh>
+      <mesh renderOrder={3}><cylinderGeometry args={[0.42, 0.38, 1.05, 32, 1, true]} /><Clear /></mesh>
+    </group>
+  ),
+  paddle: () => (
+    <group>
+      <mesh position-y={-0.5} castShadow><cylinderGeometry args={[0.055, 0.055, 1.9, 12]} /><meshStandardMaterial color="#b98654" roughness={0.6} /></mesh>
+      <mesh position-y={-1.5} scale={[0.17, 0.3, 0.05]}><sphereGeometry args={[1, 20, 14]} /><meshStandardMaterial color="#b98654" roughness={0.6} /></mesh>
+    </group>
+  ),
+  disc: () => (
+    <group>
+      <mesh position-y={-0.6}><cylinderGeometry args={[0.04, 0.04, 1.3, 12]} /><Steel /></mesh>
+      <mesh position-y={0}><sphereGeometry args={[0.11, 18, 14]} /><Steel /></mesh>
+      <mesh position-y={-1.24} castShadow><cylinderGeometry args={[0.2, 0.5, 0.07, 36]} /><Steel /></mesh>
+    </group>
+  ),
+  tumbler: () => <group position={[0.42, -0.5, 0]}><Tumbler /></group>,
   shaker: () => (
     <group position={[0.68, -0.25, 0]}>
       <mesh castShadow><cylinderGeometry args={[0.46, 0.36, 1.5, 36]} /><Steel rough={0.16} /></mesh>
@@ -230,10 +295,11 @@ function Held() {
   useFrame((_, dt) => {
     if (!root.current || !filter.current) return;
     const { item } = poseFor(stage.action, 1, 0);
-    root.current.position.fromArray(hands.right);
-    root.current.rotation.z = -hands.tilt;
-    // At the wand the jug is held from its other side.
-    root.current.rotation.y = stage.action === 'steam' ? Math.PI : 0;
+    // The steaming pitcher hangs from the left hand, so it is turned to face the other way.
+    const steaming = item === 'pitcher';
+    root.current.position.fromArray(steaming ? hands.left : hands.right);
+    root.current.rotation.z = steaming ? 0 : -hands.tilt;
+    root.current.rotation.y = steaming ? Math.PI : 0;
     // Things grow into the hand rather than popping in.
     root.current.children.forEach((child) => {
       const size = child.scale.x + ((child.name === item ? 1 : 0.001) - child.scale.x) * (1 - Math.exp(-dt * 18));

@@ -29,6 +29,8 @@ export const ACTIONS = {
   art: 7,
   shake: 3.2,
   serve: 2.6,
+  /** Anything at the brew bar. useBrew keeps the time. */
+  hand: Infinity,
 } as const;
 export type Action = keyof typeof ACTIONS;
 
@@ -36,7 +38,7 @@ export type Action = keyof typeof ACTIONS;
 export const stage: { action: Action; time: number; target: number; corner: number; from: number } = { action: 'idle', time: 0, target: 0, corner: 0, from: 0 };
 
 /** How far along the counter each work area is from the main one. */
-export const CORNER = { main: 0, flavour: 11.55, art: 23 } as const;
+export const CORNER = { main: 0, flavour: 11.55, art: 23, brew: 34 } as const;
 
 /** Pick up the drink and walk it to another part of the bar. */
 export function walkTo(corner: number, target = 0): void {

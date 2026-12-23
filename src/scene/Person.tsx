@@ -23,6 +23,8 @@ const COLLAR = [[0.8, 0], [0.72, 0.12], [0.66, 0.5], [0.62, 0.53], [0.6, 0.48], 
 /** Skin the head was painted with. Other tones are this one, tinted. */
 const BASE_SKIN = '#a9714e';
 const EYE = 0.215;
+/** Skin lets a little light through. This stands in for that, and for a fill light, at no cost. */
+const GLOW = 0.13;
 const tint = (skin: string) => {
   const [to, from] = [new Color(skin), new Color(BASE_SKIN)];
   return new Color(to.r / from.r, to.g / from.g, to.b / from.b);
@@ -86,7 +88,7 @@ const handScale = (g: BufferGeometry | undefined, side: Side): Vec => {
   return [side === 'right' ? size : -size, size, size];
 };
 const Cloth = ({ colour, inside }: { colour: string; inside?: boolean }) => <meshStandardMaterial color={colour} roughness={0.92} side={inside ? 2 : 0} />;
-export const Skin = ({ colour = BASE_SKIN }: { colour?: string }) => <meshPhysicalMaterial color={colour} roughness={0.58} sheen={0.3} sheenColor="#ff9a70" sheenRoughness={0.5} />;
+export const Skin = ({ colour = BASE_SKIN }: { colour?: string }) => <meshPhysicalMaterial color={colour} emissive={colour} emissiveIntensity={GLOW} roughness={0.58} sheen={0.3} sheenColor="#ff9a70" sheenRoughness={0.5} />;
 
 export function Arm({ group, side, figure, shirt, skin }: { group: RefObject<Group | null>; side: Side; figure: Figure | null; shirt: string; skin?: string }) {
   return (
@@ -139,6 +141,8 @@ export function Head({ figure, eyes, style = 'hair', skin = BASE_SKIN, hair = '#
         <meshPhysicalMaterial
           vertexColors
           color={colour}
+          emissive={skin}
+          emissiveIntensity={GLOW}
           roughness={0.56}
           sheen={0.3}
           sheenColor="#ff9a70"

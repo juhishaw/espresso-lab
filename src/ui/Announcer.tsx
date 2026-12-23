@@ -3,6 +3,8 @@ import { DRINKS } from '../model/drinks';
 import { scoreDrink } from '../model/scoring';
 import { orderLine } from '../model/customers';
 import { guestAt, useGuest } from '../store/useGuest';
+import { METHODS } from '../model/brew';
+import { stepNow, useBrew } from '../store/useBrew';
 import { useOrder } from '../store/useOrder';
 import { useLab } from '../store/useLab';
 
@@ -18,8 +20,13 @@ export function Announcer() {
   const served = built >= DRINKS[drink].build.length;
 
   const { visit, order, reaction } = useGuest();
+  const brew = useBrew();
   let message = '';
-  if (station === 'build' || station === 'flavour') {
+  if (brew.active) {
+    const step = stepNow(brew);
+    if (step) message = `${step.name[lang]}. ${step.why[lang]}`;
+    else if (brew.result) message = `${t('servedTitle', { drink: METHODS[brew.method].name[lang] })} ${t('score')} ${brew.result.score}. ${(brew.result.tip ?? METHODS[brew.method].tastes)[lang]}`;
+  } else if (station === 'build' || station === 'flavour') {
     if (served && result && reaction) message = `${t('a11yServed', { drink: DRINKS[drink].name[lang], score: scoreDrink(result.score, milkResult?.score ?? null) })} ${guestAt(visit).name[lang]}: ${reaction.line[lang]} ${t('hearts', { n: reaction.hearts })}`;
   } else if (station === 'drink') {
     message = `${guestAt(visit).name[lang]}: ${orderLine(order)[lang]}`;

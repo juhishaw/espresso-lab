@@ -1,6 +1,8 @@
 import { useT } from '../i18n/useT';
 import { cremaColour, streamColour, toCss } from '../model/coffeeColour';
 import { DRINKS } from '../model/drinks';
+import { METHODS } from '../model/brew';
+import { useBrew } from '../store/useBrew';
 import { useOrder } from '../store/useOrder';
 import { DrinkGlyph } from './DrinkGlyph';
 import { useLayers } from './panels/BuildPanel';
@@ -18,9 +20,16 @@ export function FallbackCup({ onRetry }: { onRetry: () => void }) {
   const { station, drink, built } = useOrder();
   const showDrink = station === 'flavour' || station === 'build';
 
+  const brew = useBrew();
+  const share = brew.active ? Math.max(0, brew.step) / METHODS[brew.method].steps.length : null;
   return (
     <div className="flex h-full flex-col items-center justify-center gap-3 px-16 pt-36 pb-80 lg:gap-6 lg:pb-64">
-      {showDrink ? (
+      {share !== null ? (
+        <svg viewBox="0 0 160 200" role="img" aria-label={t('sceneLabel')} className="min-h-0 w-full max-w-72 flex-1">
+          <rect x="47" y={176 - share * 112} width="66" height={share * 112} fill="#5a2c14" />
+          <path d="M46 50v118a8 8 0 0 0 8 8h52a8 8 0 0 0 8-8V50M114 80h8a14 14 0 0 1 0 50h-8" fill="none" stroke="var(--ink-soft)" strokeWidth="3" strokeLinecap="round" />
+        </svg>
+      ) : showDrink ? (
         <DrinkGlyph drink={DRINKS[drink]} layers={layers} iced={built > 0 && DRINKS[drink].build.includes('ice')} className="min-h-0 w-full max-w-72 flex-1" />
       ) : (
       <svg viewBox="0 0 160 200" role="img" aria-label={t('sceneLabel')} className="min-h-0 w-full max-w-72 flex-1 ">

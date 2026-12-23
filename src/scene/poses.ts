@@ -5,10 +5,11 @@
  * The barista faces us, so their right hand is on our left, next to the machine.
  */
 import { artPour } from '../latte/cupArt';
+import { handPose } from './brewPoses';
 import { CORNER, stage, type Action } from '../store/director';
 
 export type Vec = [number, number, number];
-export type Item = 'bag' | 'portafilter' | 'jug' | 'whisk' | 'scoop' | 'kettle' | 'bottle' | 'shot' | 'spoon' | 'shaker' | 'vessel';
+export type Item = 'bag' | 'portafilter' | 'jug' | 'whisk' | 'scoop' | 'kettle' | 'bottle' | 'shot' | 'spoon' | 'shaker' | 'vessel' | 'pitcher' | 'jar' | 'paddle' | 'disc' | 'tumbler';
 
 interface Frame {
   t: number;
@@ -19,7 +20,7 @@ interface Frame {
   /** Tilt of the item in the right hand, in radians. */
   tilt?: number;
 }
-interface Pose {
+export interface Pose {
   item?: Item;
   /** Seconds between which liquid leaves the item. */
   pour?: [number, number];
@@ -42,7 +43,7 @@ export const SPOT = {
   grinder: [8.4, 0, -0.9] as Vec,
   ice: [0.5, 0, 1] as Vec,
   jug: [1.2, 0, 1] as Vec,
-  wandTip: [-1.46, 1.42, -0.82] as Vec,
+  wandTip: [-0.2, 1.42, -0.61] as Vec,
   /** Where the drink stands: under the right pump, or in front of the barista. */
   drinkAt: (corner: number, target: number): Vec => (corner === CORNER.flavour ? [12 + target * 0.95, 0, 2.05] : [2.7 + corner, 0, 1]),
   syrup: (i: number): Vec => [12 + (i % 6) * 0.95, 0, 0.9],
@@ -63,13 +64,15 @@ const pourFrom = (height: number, tilt: number, end: number): Frame[] => [
 const shift = (pose: Pose, dx: number): Pose =>
   dx === 0 ? pose : { ...pose, look: [pose.look[0] + dx, pose.look[1], pose.look[2]], frames: pose.frames.map((f) => ({ ...f, right: [f.right[0] + dx, f.right[1], f.right[2]], left: [f.left[0] + dx, f.left[1], f.left[2]], x: f.x + dx })) };
 
-const TRAVELS: readonly Action[] = ['idle', 'art', 'serve'];
+const TRAVELS: readonly Action[] = ['idle', 'art', 'serve', 'hand'];
 export const poseFor = (action: Action, rim: number, target: number): Pose => shift(localPose(action, rim, target), TRAVELS.includes(action) ? stage.corner : 0);
 
 /** `rim` is the height of the glass being filled and `target` the syrup bottle in use. */
 function localPose(action: Action, rim: number, target: number): Pose {
   const drink: Vec = [SPOT.drink[0], rim * 0.6, SPOT.drink[2]];
   switch (action) {
+    case 'hand':
+      return handPose();
     case 'idle':
       return { look: drink, frames: [{ t: 0, ...REST }] };
     case 'place':
@@ -142,7 +145,8 @@ function localPose(action: Action, rim: number, target: number): Pose {
     case 'brew':
       return { look: [-3.2, 1.8, 0.2], frames: [{ t: 0, right: [0.1, 0.75, 0.1], left: [3.1, 0.75, -0.5], x: 1.5 }] };
     case 'steam':
-      return { item: 'jug', palms: ['in', 'in'], look: [-1.3, 1.6, -0.6], frames: [{ t: 0, right: [-0.66, 1.52, -0.82], left: [-1.25, 1.35, -0.1], x: 1.35 }] };
+      // Left hand on the handle, right palm against the side to feel the heat.
+      return { item: 'pitcher', palms: ['in', 'in'], grip: [false, true], look: [-0.15, 1.8, -0.5], frames: [{ t: 0, right: [-0.8, 1.3, -0.5], left: [0.72, 1.52, -0.6], x: 1.45 }] };
     case 'whisk':
       return { item: 'whisk', palms: ['in', 'in'], grip: [true, false], look: [1.2, 1.2, 1], busy: [0.05, 0.1, 9], frames: [{ t: 0, right: [1.1, 3.1, 0.9], left: [2.1, 1.0, 0.9], x: 2.1 }] };
     case 'pump': {

@@ -7,6 +7,7 @@ import type { ShotState } from '../model/extraction';
 
 interface Rig {
   context: AudioContext;
+  noise: AudioBuffer;
   hum: GainNode;
   hiss: GainNode;
 }
@@ -45,7 +46,7 @@ function build(): Rig {
   pump.connect(soften).connect(hum).connect(context.destination);
   pump.start();
 
-  return { context, hum, hiss };
+  return { context, noise, hum, hiss };
 }
 
 function setLevels(hum: number, hiss: number): void {
@@ -66,6 +67,9 @@ export function enableSound(on: boolean): void {
     setLevels(0, 0);
   }
 }
+
+/** The shared audio context and noise, or null while sound is off. */
+export const audio = () => (enabled ? rig : null);
 
 export function updateSound(shot: ShotState): void {
   if (!enabled) return;

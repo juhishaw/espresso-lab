@@ -1,5 +1,5 @@
 /** The short version of each station: only what you need to decide right now. */
-import { useState, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { useT } from '../i18n/useT';
 import { BEAN_IDS, BEANS } from '../model/beans';
 import { COLD, DRINKS, HOT, layersOf, type DrinkId } from '../model/drinks';
@@ -8,6 +8,7 @@ import { MILK_IDS, MILKS } from '../model/milk';
 import { scoreDrink } from '../model/scoring';
 import { frothMode, setWand } from '../store/milkRunner';
 import { isServed, useGuest } from '../store/useGuest';
+import { openBrewBar } from '../store/useBrew';
 import { useLab } from '../store/useLab';
 import { useOrder } from '../store/useOrder';
 import { chooseBean, chooseDrink, pump } from '../store/workflow';
@@ -15,6 +16,7 @@ import { ArtChoice } from './ArtChoice';
 import { DrinkGlyph } from './DrinkGlyph';
 import { Icon } from './icons';
 import { BeanMark } from './panels/BeansPanel';
+import { SideTabs } from './SideTabs';
 import { RecipeSlider, UseStart } from './panels/EspressoPanel';
 
 /** How the menu picture of a drink looks: a textbook version. */
@@ -28,14 +30,10 @@ export function QuickDrink() {
   const t = useT();
   const lang = useLab((s) => s.lang);
   const chosen = useOrder((s) => s.drink);
-  const [side, setSide] = useState(DRINKS[chosen].temperature);
+  const side = useOrder((s) => s.menuSide) ?? DRINKS[chosen].temperature;
   return (
     <div>
-      <div role="group" aria-label={t('temperatureChoice')} className="mb-1 flex gap-1">
-        {(['hot', 'cold'] as const).map((s) => (
-          <button key={s} className="option min-h-9 px-4 text-center! font-semibold" aria-pressed={s === side} onClick={() => setSide(s)}>{t(s)}</button>
-        ))}
-      </div>
+      <SideTabs side={side} onSide={(s) => (s === 'brew' ? openBrewBar() : useOrder.setState({ menuSide: s }))} />
       <div role="group" aria-label={t(side)} className="grid grid-cols-3 gap-1 @lg:grid-cols-6">
         {(side === 'hot' ? HOT : COLD).map((id) => (
           <button key={id} className="option flex flex-col items-center px-1 pt-1.5 pb-1" aria-pressed={id === chosen} onClick={() => chooseDrink(id)}>
@@ -198,7 +196,7 @@ export function Hearts({ n }: { n: number }) {
   );
 }
 
-function Verdict({ title, score, children }: { title: ReactNode; score: number; children: ReactNode }) {
+export function Verdict({ title, score, children }: { title: ReactNode; score: number; children: ReactNode }) {
   const t = useT();
   return (
     <div className="flex items-center justify-between gap-5">
@@ -215,13 +213,13 @@ function Verdict({ title, score, children }: { title: ReactNode; score: number; 
 }
 
 /** The stopper: says what to wait for, then lights up when it is time. */
-function Cue({ goal, share, active, readings }: { goal: string; share: number; active: boolean; readings: string[] }) {
+export function Cue({ goal, share, active, calm, readings }: { goal: string; share: number; active: boolean; calm?: boolean; readings: string[] }) {
   const t = useT();
   const due = share >= 1;
   return (
     <div className={`rounded border-2 px-4 py-2.5 ${due && active ? 'border-accent bg-accent text-accent-ink' : 'border-line'}`}>
       <div className="flex items-baseline justify-between gap-4">
-        <p role="status" className="text-xl font-semibold">{!active ? t('finishing') : due ? t('stopNow') : t('waitFor', { goal })}</p>
+        <p role="status" className="text-xl font-semibold">{calm ? t('until', { goal }) : !active ? t('finishing') : due ? t('stopNow') : t('waitFor', { goal })}</p>
         <p className="steady flex gap-4 text-xl font-semibold">{readings.map((r, i) => <span key={i}>{r}</span>)}</p>
       </div>
       <div className="mt-2 h-2 bg-raised" aria-hidden="true"><div className={`h-full ${due && active ? 'bg-accent-ink' : 'bg-accent'}`} style={{ width: `${Math.min(100, share * 100)}%` }} /></div>

@@ -31,7 +31,7 @@ void main() {
   // Wisps bend more the higher they rise.
   p.x += (fbm(vec2(vUv.y * 2.2 - uTime * 0.35, 3.0)) - 0.47) * 2.2 * vUv.y;
   vec2 warp = vec2(fbm(p * 1.6 + vec2(0.0, -uTime * 0.5)), fbm(p * 1.6 + vec2(5.2, -uTime * 0.42)));
-  float wisps = smoothstep(0.4, 0.78, fbm(p * vec2(2.4, 1.0) + warp * 1.7 + vec2(0.0, -uTime * 0.65)));
+  float wisps = smoothstep(0.28, 0.86, fbm(p * vec2(1.15, 0.7) + warp * 0.9 + vec2(0.0, -uTime * 0.55)));
   float width = mix(0.42, 0.95, vUv.y);
   float sides = 1.0 - smoothstep(width * 0.35, width, abs(p.x));
   float ends = smoothstep(0.0, 0.16, vUv.y) * (1.0 - smoothstep(0.35, 1.0, vUv.y));
@@ -49,20 +49,28 @@ interface SteamProps {
   source: 'cup' | 'idle' | 'wand' | 'drink';
 }
 
+const steamMaterial = () =>
+  new ShaderMaterial({ vertexShader, fragmentShader, transparent: true, depthWrite: false, uniforms: { uTime: { value: 0 }, uStrength: { value: 0 }, uColor: { value: new Color() } } });
+
+/** The same steam, for anywhere: `at` says how much there should be right now. */
+export function Wisp({ at, position, size, color, calm }: Omit<SteamProps, 'source'> & { at: () => number }) {
+  const mesh = useRef<Mesh>(null);
+  const material = useMemo(steamMaterial, []);
+  useFrame(({ camera }, dt) => {
+    if (!mesh.current) return;
+    const { uStrength, uTime, uColor } = material.uniforms as { uStrength: { value: number }; uTime: { value: number }; uColor: { value: Color } };
+    uStrength.value += (at() - uStrength.value) * Math.min(1, dt * 2);
+    uTime.value += dt * (calm ? 0.12 : 0.6);
+    uColor.value.set(color);
+    mesh.current.rotation.y = Math.atan2(camera.position.x - (mesh.current.parent?.position.x ?? 0) - position[0], camera.position.z - position[2]);
+  });
+  return <mesh ref={mesh} position={position} material={material} renderOrder={5}><planeGeometry args={size} /></mesh>;
+}
+
 export function Steam({ position, size, color, calm, source }: SteamProps) {
   const mesh = useRef<Mesh>(null);
   const burst = useRef({ seen: live.godShots, amount: 0 });
-  const material = useMemo(
-    () =>
-      new ShaderMaterial({
-        vertexShader,
-        fragmentShader,
-        transparent: true,
-        depthWrite: false,
-        uniforms: { uTime: { value: 0 }, uStrength: { value: 0 }, uColor: { value: new Color() } },
-      }),
-    [],
-  );
+  const material = useMemo(steamMaterial, []);
 
   useFrame(({ camera }, dt) => {
     if (!mesh.current) return;

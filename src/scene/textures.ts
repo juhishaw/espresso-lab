@@ -86,3 +86,18 @@ export function gaugeTexture(): CanvasTexture {
 
 /** Needle angle in radians, anticlockwise from 3 o'clock. Sweeps 270°. */
 export const gaugeAngle = (bar: number) => Math.PI * 1.25 - (bar / 16) * Math.PI * 1.5;
+
+/** A soft round pool of light, for lamps shining on a wall. */
+export function glowTexture(): CanvasTexture {
+  const el = document.createElement('canvas');
+  el.width = el.height = 256;
+  const ctx = el.getContext('2d')!;
+  const g = ctx.createRadialGradient(128, 128, 0, 128, 128, 128);
+  // Falls off like light does, and reaches zero before the edge.
+  for (let i = 0; i <= 12; i++) g.addColorStop(i / 12, `rgb(255 255 255 / ${((1 - i / 12) ** 2.2).toFixed(3)})`);
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, 256, 256);
+  const texture = new CanvasTexture(el);
+  texture.colorSpace = SRGBColorSpace;
+  return texture;
+}

@@ -19,6 +19,9 @@ const STAND_Z = -2.9;
 const SHIRT = '#efe3d0';
 const APRON = '#b5553a';
 
+/** Looking out at you rather than down at the work. */
+const look3 = (look: Vec) => look[1] > 5;
+
 export function Barista({ calm }: { calm: boolean }) {
   const figure = useFigure();
   const body = useRef<Group>(null);
@@ -34,21 +37,24 @@ export function Barista({ calm }: { calm: boolean }) {
     const dt = Math.min(delta, 0.05);
     const m = mind.current;
     m.clock += dt;
+    // The brew bar is a cut away, not a walk.
+    const cut = Math.abs(stage.corner + 2.85 - m.x) > 30;
     const { drink } = useOrder.getState();
     const { action, time } = stage;
     const pose = poseFor(action, GLASS[DRINKS[drink].vessel].height, stage.target);
     const now = sample(pose.frames, time);
     // Between jobs, look up at whoever is ordering.
     const greeting = guest.here && (action === 'idle' || action === 'serve');
+    const smiling = greeting || (action === 'hand' && look3(pose.look));
     const look: Vec = greeting ? [guest.x, 7.7, guest.z] : pose.look;
-    mood.value = damp(mood.value, greeting ? 0.85 : 0.3, 4, dt);
+    mood.value = damp(mood.value, smiling ? 0.85 : 0.3, 4, dt);
     const carrying = action === 'carry';
     const shaking = action === 'shake';
 
     // Walk along the counter: weight shifts from foot to foot, faster steps for a faster walk.
     const before = m.x;
-    m.x = damp(m.x, now.x, calm ? 1e3 : carrying ? 14 : 5, dt);
-    m.speed = damp(m.speed, (m.x - before) / Math.max(dt, 1e-3), 10, dt);
+    m.x = damp(m.x, now.x, calm || cut ? 1e3 : carrying ? 14 : 5, dt);
+    m.speed = cut ? 0 : damp(m.speed, (m.x - before) / Math.max(dt, 1e-3), 10, dt);
     const walking = calm ? 0 : clamp(Math.abs(m.speed) / 5, 0, 1);
     m.stride += dt * (4 + Math.abs(m.speed) * 0.55);
     const step = Math.sin(m.stride) * walking;
@@ -86,7 +92,7 @@ export function Barista({ calm }: { calm: boolean }) {
         to[1] + jugHeight + (moves ? settled * bob * Math.sin(m.clock * speed) : 0),
         to[2] + (moves ? settled * circle * Math.sin(m.clock * speed) : 0),
       ];
-      const rate = calm ? 1e3 : shaking ? 40 : 14;
+      const rate = calm || cut ? 1e3 : shaking ? 40 : 14;
       const h = hands[side];
       for (const k of [0, 1, 2] as const) h[k] = damp(h[k], goal[k], rate, dt);
 

@@ -4,6 +4,7 @@ import { useMemo, useRef, useState } from 'react';
 import { Quaternion, Vector3, type Group } from 'three';
 import { stage } from '../store/director';
 import { guestAt, isServed, useGuest } from '../store/useGuest';
+import { useBrew } from '../store/useBrew';
 import { useOrder } from '../store/useOrder';
 import { bubble, guest } from './guestSpot';
 import { aimEyes, Arm, blink, clamp, damp, Head, moveArm, SHOULDER, Torso, type Mood } from './Person';
@@ -33,6 +34,9 @@ export function Customer({ calm }: { calm: boolean }) {
   useFrame((_, delta) => {
     if (!root.current || !body.current || !head.current) return;
     const dt = Math.min(delta, 0.05);
+    const away = useBrew.getState().active;
+    root.current.visible = !away;
+    if (away) return;
     const order = useOrder.getState();
     const { visit, reaction } = useGuest.getState();
     const served = isServed(order);
