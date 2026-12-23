@@ -44,7 +44,8 @@ export const SPOT = {
   drink: [2.7, 0, 1] as Vec,
   mat: [4.5, 0, 1.2] as Vec,
   grinder: [8.4, 0, -0.9] as Vec,
-  ice: [0.5, 0, 1] as Vec,
+  /** Behind the glass, clear of the crates he climbs to tip the ice in. */
+  ice: [1.4, 0, -0.9] as Vec,
   jug: [1.2, 0, 1] as Vec,
   wandTip: [-0.2, 1.42, -0.61] as Vec,
   /** Where the drink stands: under the right pump, or in front of the barista. */
@@ -172,9 +173,9 @@ function localPose(action: Action, rim: number, target: number): Pose {
       return {
         item: 'scoop', look: drink, pour: [1.2, 1.7],
         frames: [
-          { t: 0, right: [0.7, 2.6, 0.9], left: LEFT_REST, x: 2.2, tilt: -0.3 },
-          { t: 0.4, right: [0.2, 1.9, 1], left: LEFT_REST, x: 2.1, tilt: 0.5 },
-          { t: 0.8, right: [0.6, 2.9, 1], left: LEFT_REST, x: 2.3, tilt: -0.2 },
+          { t: 0, right: [1.6, 2.2, -0.9], left: LEFT_REST, x: 2.2, tilt: -0.3 },
+          { t: 0.4, right: [1.1, 1.9, -0.9], left: LEFT_REST, x: 2.1, tilt: 0.5 },
+          { t: 0.8, right: [1.2, 2.2, 0.7], left: LEFT_REST, x: 2.3, tilt: -0.2 },
           { t: 1.2, right: [1.6, rim + 1, 1.1], left: LEFT_REST, x: 2.7, tilt: 0.2 },
           { t: 1.45, right: [1.75, rim + 1, 1.1], left: LEFT_REST, x: 2.7, tilt: 1 },
           { t: 1.75, right: [1.7, rim + 1, 1.1], left: LEFT_REST, x: 2.7, tilt: 1 },

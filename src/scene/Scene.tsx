@@ -12,7 +12,6 @@ import { CupAndScale } from './CupAndScale';
 import { Customer } from './Customer';
 import { DrinkGlass } from './DrinkGlass';
 import { Decor } from './Decor';
-import { GiantBean } from './GiantBean';
 import { Machine } from './Machine';
 import { MiniBarista } from './MiniBarista';
 import { SPOT } from './poses';
@@ -45,7 +44,6 @@ export default function Scene({ onContextLost }: { onContextLost: () => void }) 
         onIncline={() => setQuality((q) => Math.min(1, q + 0.2))}
       />
       <Cafe theme={theme} />
-      <GiantBean calm={calm} />
       <MiniBarista calm={calm} />
       <Props calm={calm} />
       <Decor />

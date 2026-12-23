@@ -21,8 +21,8 @@ export function beanHalf(side: 0 | 1): SphereGeometry {
 }
 
 /** A whole bean at everyday size, light enough to draw by the hundred. Lies on its back, seam up. */
-export function smallBean(round = 22): SphereGeometry {
-  const g = new SphereGeometry(1, round, Math.round(round * 0.7));
+export function smallBean(): SphereGeometry {
+  const g = new SphereGeometry(1, 22, 15);
   const p = g.attributes.position!;
   for (let i = 0; i < p.count; i++) {
     const [x, y, z] = [p.getX(i), p.getY(i), p.getZ(i)];

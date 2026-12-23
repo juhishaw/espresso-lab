@@ -137,8 +137,9 @@ function ArtCorner() {
   );
 }
 
+/** Only out while a cold drink is being built, so it is never in the way of the crates at the machine. */
 function IceBucket() {
-  const cold = useOrder((s) => DRINKS[s.drink].temperature === 'cold');
+  const cold = useOrder((s) => s.station === 'build' && DRINKS[s.drink].temperature === 'cold');
   const wall = useMemo(() => v2([[0.001, 0], [0.55, 0], [0.6, 0.05], [0.68, 1.1], [0.72, 1.12], [0.64, 1.12], [0.56, 0.1], [0.001, 0.1]]), []);
   if (!cold) return null;
   return (

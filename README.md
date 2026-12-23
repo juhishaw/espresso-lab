@@ -9,7 +9,7 @@ An interactive 3D coffee bar. A customer walks up and orders. You make the decis
 - **A brew bar.** South Indian filter coffee, moka pot, French press, Chemex, V60, AeroPress and cold brew. Grind, pour, wait and press by hand, or switch to auto-pilot and watch. You can take over at any step.
 - **Close-ups with sound.** The hand grinder is filmed from three angles, with crunching beans, pouring water and drips made in code.
 - **Coffee art.** Choose a heart, tulip or rosetta, or pour your own.
-- **A cue to stop.** The panel shows what to wait for, then says "Stop now". Behind the machine, a giant bean opens as the shot nears its sweet zone.
+- **A cue to stop.** The panel shows what to wait for, then says "Stop now".
 - **Relax mode.** No scores and a slower pace, with rain, café murmur and soft music, all made in code.
 - **A tip jar.** Spend tips on plants, lamps, cups, wall colours, and the barista's clothes and hair.
 - **A warm welcome.** On a first visit, a five-second clip of the barista tipping his cap. You can skip it, and it is a still picture if you prefer reduced motion.
@@ -21,7 +21,7 @@ React 19, TypeScript, Vite, React Three Fiber, Tailwind CSS 4 and Zustand. Every
 
 ![The welcome: a tiny barista leans on a cappuccino as tall as he is](media/screenshot-intro.jpg)
 
-![Pulling a shot: the giant bean opens as the coffee nears its sweet zone](media/screenshot-shot.jpg)
+![Pulling a shot: the barista hangs on the lever while the panel says when to stop](media/screenshot-shot.jpg)
 
 ## Setup
 
