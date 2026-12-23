@@ -16,7 +16,8 @@ import { useFigure } from './useFigure';
 import { GLASS } from './vessels';
 
 const STAND_Z = -2.9;
-const SHIRT = '#59616a';
+const SHIRT = '#efe3d0';
+const APRON = '#b5553a';
 
 export function Barista({ calm }: { calm: boolean }) {
   const figure = useFigure();
@@ -40,7 +41,7 @@ export function Barista({ calm }: { calm: boolean }) {
     // Between jobs, look up at whoever is ordering.
     const greeting = guest.here && (action === 'idle' || action === 'serve');
     const look: Vec = greeting ? [guest.x, 7.7, guest.z] : pose.look;
-    mood.value = damp(mood.value, greeting ? 0.75 : 0.1, 4, dt);
+    mood.value = damp(mood.value, greeting ? 0.85 : 0.3, 4, dt);
     const carrying = action === 'carry';
     const shaking = action === 'shake';
 
@@ -102,8 +103,8 @@ export function Barista({ calm }: { calm: boolean }) {
     <group visible={!!figure}>
       <group ref={body} position={[2.85, 0, STAND_Z]}>
         {figure && <Torso figure={figure} shirt={SHIRT} />}
-        {figure && <mesh geometry={figure.apron} scale={figure.apron.userData.scale} castShadow receiveShadow><meshStandardMaterial color="#4b3626" roughness={0.74} /></mesh>}
-        <group ref={headRef} position={[0, 6.95, -0.35]}>{figure && <Head figure={figure} eyes={eyes} mood={mood} />}</group>
+        {figure && <mesh geometry={figure.apron} scale={figure.apron.userData.scale} castShadow receiveShadow><meshStandardMaterial color={APRON} roughness={0.8} /></mesh>}
+        <group ref={headRef} position={[0, 6.95, -0.35]}>{figure && <Head figure={figure} eyes={eyes} hair="#3a1f14" iris="#6b4021" earrings mood={mood} />}</group>
       </group>
       <Arm group={arms.right} side="right" figure={figure} shirt={SHIRT} />
       <Arm group={arms.left} side="left" figure={figure} shirt={SHIRT} />

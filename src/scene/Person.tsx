@@ -7,7 +7,7 @@ import type { Figure } from './useFigure';
 const UPPER = 3.35;
 const FORE = 3.05;
 const PALM = 0.75;
-export const SHOULDER = { x: 1.95, y: 5.5, z: -0.12 };
+export const SHOULDER = { x: 1.78, y: 5.45, z: -0.12 };
 const DOWN = new Vector3(0, -1, 0);
 export const clamp = (x: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, x));
 export const damp = (from: number, to: number, rate: number, dt: number) => from + (to - from) * (1 - Math.exp(-rate * dt));
@@ -124,9 +124,11 @@ interface HeadProps {
   skin?: string;
   hair?: string;
   iris?: string;
+  /** Gold hoops. */
+  earrings?: boolean;
   mood?: Mood;
 }
-export function Head({ figure, eyes, style = 'hair', skin = BASE_SKIN, hair = '#1b1310', iris = '#4a2a18', mood }: HeadProps) {
+export function Head({ figure, eyes, style = 'hair', skin = BASE_SKIN, hair = '#1b1310', iris = '#4a2a18', earrings, mood }: HeadProps) {
   const colour = useMemo(() => tint(skin), [skin]);
   const lid = useMemo(() => new Color(skin).multiplyScalar(0.88), [skin]);
   const limit = (figure.head.userData.scale as number).toFixed(4);
@@ -159,6 +161,9 @@ export function Head({ figure, eyes, style = 'hair', skin = BASE_SKIN, hair = '#
         />
       </mesh>
       <mesh geometry={figure[style]} scale={figure[style].userData.scale} castShadow><meshStandardMaterial color={hair} roughness={0.55} /></mesh>
+      {earrings && [-0.99, 0.99].map((x) => (
+        <mesh key={x} position={[x, -0.36, -0.06]} rotation-y={Math.PI / 2} castShadow><torusGeometry args={[0.13, 0.022, 10, 28]} /><meshStandardMaterial color="#e0b45c" metalness={1} roughness={0.22} /></mesh>
+      ))}
       <group ref={eyes}>
         {[-0.36, 0.36].map((x) => (
           <group key={x} position={[x, 0.06, 0.7]}>
@@ -172,7 +177,7 @@ export function Head({ figure, eyes, style = 'hair', skin = BASE_SKIN, hair = '#
             {/* Upper lid: a half shell that swings down over the eye, with lashes on its edge. */}
             <group>
               <mesh><sphereGeometry args={[EYE + 0.018, 32, 14, 0, Math.PI * 2, 0, Math.PI / 2]} /><meshStandardMaterial color={lid} roughness={0.6} side={2} /></mesh>
-              <mesh rotation-x={Math.PI / 2}><torusGeometry args={[EYE + 0.02, 0.014, 8, 36, Math.PI]} /><meshStandardMaterial color="#140c09" roughness={0.8} /></mesh>
+              <mesh rotation-x={Math.PI / 2}><torusGeometry args={[EYE + 0.022, 0.02, 8, 36, Math.PI]} /><meshStandardMaterial color="#140c09" roughness={0.8} /></mesh>
             </group>
             <mesh rotation-x={Math.PI + 0.62}><sphereGeometry args={[EYE + 0.014, 32, 14, 0, Math.PI * 2, 0, Math.PI / 2]} /><meshStandardMaterial color={lid} roughness={0.6} side={2} /></mesh>
           </group>

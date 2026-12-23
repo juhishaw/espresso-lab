@@ -10,11 +10,11 @@ import { woodTexture } from './textures';
 
 export const MOODS = {
   dark: {
-    background: '#12110f', wall: '#3b3834', counter: '#6d5442', steam: '#f4f1ec',
-    ambient: 0.75, key: 620, keyColour: '#fff3e4', rim: 110, wash: 16, environment: 0.75,
+    background: '#14211f', wall: '#3f6b63', counter: '#b07f55', steam: '#f8f4ee',
+    ambient: 1.25, key: 780, keyColour: '#fff1df', rim: 130, wash: 34, environment: 1,
   },
   light: {
-    background: '#dfddd9', wall: '#dcd9d3', counter: '#a98d70', steam: '#ffffff',
+    background: '#dfddd9', wall: '#cfe0d8', counter: '#c19a72', steam: '#ffffff',
     ambient: 1.5, key: 480, keyColour: '#fff5e8', rim: 60, wash: 14, environment: 1,
   },
 } as const;
@@ -46,7 +46,7 @@ export function Cafe({ theme }: { theme: Theme }) {
 
       {/* Reflections: a handful of soft boxes rendered once into a cube map. No HDR download. */}
       <Environment key={theme} resolution={256} frames={1} environmentIntensity={mood.environment}>
-        <color attach="background" args={[theme === 'dark' ? '#1a110c' : '#5d5046']} />
+        <color attach="background" args={[theme === 'dark' ? '#33271e' : '#5d5046']} />
         <Lightformer form="rect" intensity={5} color="#ffe2bd" position={[-5, 4, 4]} scale={[2.4, 6, 1]} />
         <Lightformer form="rect" intensity={2.4} color="#ff9b47" position={[6, 3, 2]} scale={[1.2, 7, 1]} />
         <Lightformer form="rect" intensity={2} color="#fff4e4" position={[0, 8, 0]} rotation-x={Math.PI / 2} scale={[8, 2, 1]} />
@@ -71,6 +71,7 @@ export function Cafe({ theme }: { theme: Theme }) {
       </mesh>
 
       <Shelves />
+      <Lamps />
       <Beans />
     </group>
   );
@@ -101,12 +102,27 @@ function KeyLight({ intensity, colour, rim }: { intensity: number; colour: strin
       />
       <pointLight position={[8.5, 9.5, -5.6]} intensity={rim} color="#fff0dd" distance={16} />
       {/* Soft fill on the face, which looks down most of the time */}
-      <pointLight position={[8, 7, 9.5]} intensity={rim * 0.5} color="#fff4e8" distance={18} />
+      <pointLight position={[8, 7, 9.5]} intensity={rim * 0.9} color="#fff4e8" distance={18} />
     </group>
   );
 }
 
-/** Two plain shelves with jars, kept dark and out of the way. */
+/** Brass pendant lamps along the bar, with a glowing globe in each. */
+function Lamps() {
+  return (
+    <>
+      {[-7.5, 9, 20, 31].map((x) => (
+        <group key={x} position={[x, 11.2, -5.4]}>
+          <mesh position-y={5}><cylinderGeometry args={[0.03, 0.03, 9, 8]} /><meshStandardMaterial color="#2a2622" /></mesh>
+          <mesh position-y={0.6}><cylinderGeometry args={[0.12, 0.34, 0.5, 28]} /><meshStandardMaterial color="#c79a55" metalness={1} roughness={0.3} /></mesh>
+          <mesh><sphereGeometry args={[0.62, 32, 24]} /><meshStandardMaterial color="#fff2dc" emissive="#ffd9a0" emissiveIntensity={1.4} roughness={0.4} /></mesh>
+        </group>
+      ))}
+    </>
+  );
+}
+
+/** Two plain shelves with jars, in the same warm palette. */
 function Shelves() {
   return (
     <group position={[-3.6, 9.4, -6.9]}>
@@ -114,7 +130,7 @@ function Shelves() {
         <mesh key={y} position-y={y}><boxGeometry args={[9, 0.12, 1]} /><meshStandardMaterial color="#4a3526" roughness={0.8} /></mesh>
       ))}
       {[-3.8, -2.7, -1.6, 0.4, 1.4, 3.2].map((x, i) => (
-        <mesh key={x} position={[x, 0.62 + (i % 2) * 2.7, 0]}><cylinderGeometry args={[0.36, 0.36, 1.1, 24]} /><meshStandardMaterial color={i % 3 ? '#57514a' : '#8b8378'} roughness={0.7} /></mesh>
+        <mesh key={x} position={[x, 0.62 + (i % 2) * 2.7, 0]}><cylinderGeometry args={[0.36, 0.36, 1.1, 24]} /><meshStandardMaterial color={['#d08a5b', '#e8dcc6', '#7fa08f'][i % 3]} roughness={0.7} /></mesh>
       ))}
     </group>
   );
