@@ -111,7 +111,7 @@ export function Customer({ calm }: { calm: boolean }) {
       v.at.set(m.x, 9.6 * person.size, m.z).project(camera);
       const { offsetWidth: w, offsetHeight: h } = bubble.el;
       const px = clamp((v.at.x * 0.5 + 0.5) * size.width - w * 0.35, 12, size.width - w - 12);
-      const py = clamp((0.5 - v.at.y * 0.5) * size.height - h - 10, 64, size.height * 0.5);
+      const py = clamp((0.5 - v.at.y * 0.5) * size.height - h - 10, size.height <= 640 && size.width < 1024 ? 12 : 64, size.height * 0.5);
       bubble.el.style.transform = `translate(${px.toFixed(1)}px, ${py.toFixed(1)}px)`;
       bubble.el.style.opacity = near ? '1' : '0';
     }

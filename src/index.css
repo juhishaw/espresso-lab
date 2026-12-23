@@ -11,6 +11,7 @@
   --page: #141312;
   --glass: rgb(24 23 21 / 0.94);
   --glass-edge: rgb(236 231 223 / 0.12);
+  --dock-solid: #181715;
   --raised: rgb(236 231 223 / 0.06);
   --ink: #ece7df;
   --ink-soft: #b0a89e;
@@ -25,6 +26,7 @@
   --page: #dfddd9;
   --glass: rgb(250 250 249 / 0.95);
   --glass-edge: rgb(28 26 24 / 0.16);
+  --dock-solid: #f8f8f7;
   --raised: rgb(28 26 24 / 0.055);
   --ink: #1d1b19;
   --ink-soft: #57524c;
@@ -74,12 +76,15 @@
   @media (min-width: 64rem) {
     .glass { backdrop-filter: blur(18px) saturate(1.3); }
   }
-  /* Full width on a phone, a floating tray on anything wider. */
+  /* Full width on a phone, a floating tray on anything wider. Its contents respond to the
+     dock's own width (@container), not the window's. */
   .dock {
+    container-type: inline-size;
     position: absolute;
     inset: auto 0 0;
     z-index: 10;
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: 0.5rem;
     max-height: 62dvh;
     overflow-y: auto;
@@ -97,13 +102,40 @@
       border-radius: 6px;
     }
   }
+  /* A phone on its side: the dock moves to the right and the bar keeps the left. CameraRig matches this. */
+  @media (orientation: landscape) and (max-height: 30rem) {
+    .dock {
+      inset: 0.5rem 4.25rem 0.5rem auto;
+      width: 46%;
+      max-height: none;
+      align-content: start;
+      translate: none;
+      padding: 0.5rem 0.875rem;
+      border-width: 1px;
+      border-radius: 6px;
+    }
+  }
+  /* The next step stays in reach however long the dock gets. */
+  .moves {
+    position: sticky;
+    bottom: calc(-1 * max(0.75rem, env(safe-area-inset-bottom)));
+    margin-inline: -0.25rem;
+    padding: 0.5rem 0.25rem;
+    background: var(--dock-solid);
+  }
+  /* Short screens skip the drink pictures and the title, so the order and the people have room. */
+  @media (max-height: 40rem) and (max-width: 63.99rem) {
+    .dock .glyph, .tip-jar { display: none !important; }
+    .site-name { opacity: 0; }
+    .ticket { top: 0.75rem !important; max-width: calc(100% - 5rem) !important; }
+  }
   .bubble {
     position: absolute;
     top: 0;
     left: 0;
     z-index: 10;
     width: max-content;
-    max-width: min(20rem, calc(100% - 1.5rem));
+    max-width: min(20rem, calc(100% - 5rem));
     padding: 0.625rem 1rem 0.75rem;
     border-radius: 14px 14px 14px 3px;
     background: #f6f1e8;

@@ -31,7 +31,7 @@ export function App() {
         {t('skip')}
       </a>
       <Header />
-      <main className="relative h-dvh min-h-[34rem] overflow-hidden">
+      <main className="relative h-dvh min-h-[17rem] overflow-hidden">
         <SceneStage />
         <div className="pointer-events-none absolute inset-x-0 top-0 h-28 bg-linear-to-b from-page to-transparent" aria-hidden="true" />
         <Guest />

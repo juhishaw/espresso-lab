@@ -23,9 +23,9 @@ export function Header() {
   );
   return (
     <header className="absolute inset-x-0 top-0 z-20 flex items-center justify-between gap-3 px-3 pt-3 sm:px-5 lg:px-6 lg:pt-4">
-      <h1 className="font-display text-xl leading-tight sm:text-2xl" style={{ color: 'var(--stage-ink)' }}>{BRAND.name[lang]}</h1>
+      <h1 className="site-name font-display text-xl leading-tight sm:text-2xl" style={{ color: 'var(--stage-ink)' }}>{BRAND.name[lang]}</h1>
       <div className="flex items-center gap-2">
-        {tips > 0 && <p key={tips} className="glass rise steady grid h-11 place-items-center px-3 font-semibold">{t('tips', { n: tips })}</p>}
+        {tips > 0 && <p key={tips} className="tip-jar glass rise steady whitespace-nowrap grid h-11 place-items-center px-3 font-semibold">{t('tips', { n: tips })}</p>}
         <button className="icon-button" aria-haspopup="dialog" aria-label={t('menu')} onClick={() => setOpen('menu')}><Icon name="list" /></button>
       </div>
       {open === 'menu' && (

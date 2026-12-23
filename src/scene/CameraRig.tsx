@@ -74,15 +74,18 @@ export function CameraRig({ calm }: { calm: boolean }) {
   const s = useRef(new Spherical());
   const offset = useRef(new Vector3());
 
-  const dock = Math.min(size.height * 0.5, size.width >= 1024 ? DOCK.wide : DOCK.narrow);
+  // On a phone held sideways the dock is on the right instead (see .dock in index.css).
+  const sideways = size.height <= 480 && size.width > size.height;
+  const side = sideways ? size.width * 0.46 + 68 : 0;
+  const dock = sideways ? 0 : Math.min(size.height * 0.5, size.width >= 1024 ? DOCK.wide : DOCK.narrow);
   const usable = size.height - dock - HEADER;
-  // Step back until a 1.05:1 picture fits in the space above the dock.
-  const back = Math.max((size.height / usable) * 0.86, (1.05 * size.height * 0.86) / size.width);
+  // Step back until a 1.05:1 picture fits in the space the dock leaves free.
+  const back = Math.max((size.height / usable) * 0.86, (1.05 * size.height * 0.86) / (size.width - side));
 
   useEffect(() => {
-    camera.setViewOffset(size.width, size.height, 0, (dock - HEADER) / 2, size.width, size.height);
+    camera.setViewOffset(size.width, size.height, side / 2, (dock - HEADER) / 2, size.width, size.height);
     camera.updateProjectionMatrix();
-  }, [camera, size, dock]);
+  }, [camera, size, side, dock]);
 
   useEffect(() => {
     const v = VIEWS[name];

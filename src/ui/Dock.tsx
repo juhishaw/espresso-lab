@@ -48,7 +48,7 @@ export function Dock() {
         <h2 id="station-title" className="font-display text-[1.5rem] leading-tight">{title}</h2>
         <StationRail />
       </div>
-      <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_14rem] lg:items-end lg:gap-6">
+      <div className="flex flex-col gap-3 @3xl:grid @3xl:grid-cols-[minmax(0,1fr)_14rem] @3xl:items-end @3xl:gap-6">
         <div className="min-w-0">
           <div key={station} className="rise"><Quick /></div>
           <div className="mt-1 flex items-center justify-between gap-3">
@@ -118,10 +118,10 @@ function Moves({ served }: { served: boolean }) {
   } else if (station === 'flavour' && !result) main = { label: 'needShot', run: () => goTo('espresso') };
 
   return (
-    <div className="flex gap-2 lg:flex-col-reverse">
+    <div className="moves flex gap-2 @3xl:static @3xl:m-0 @3xl:flex-col-reverse @3xl:bg-transparent @3xl:p-0">
       {/* aria-disabled instead of disabled, so keyboard focus survives the pause. */}
-      <button className="button-primary flex-1 px-3! lg:flex-none" aria-disabled={!main.run} onClick={main.run}>{t(main.label)}</button>
-      {other && <button className="button-quiet flex-1 px-3! lg:flex-none" onClick={other.run}>{t(other.label)}</button>}
+      <button className="button-primary flex-1 px-3! @3xl:flex-none" aria-disabled={!main.run} onClick={main.run}>{t(main.label)}</button>
+      {other && <button className="button-quiet flex-1 px-3! @3xl:flex-none" onClick={other.run}>{t(other.label)}</button>}
     </div>
   );
 }

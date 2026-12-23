@@ -36,10 +36,10 @@ export function QuickDrink() {
           <button key={s} className="option min-h-9 px-4 text-center! font-semibold" aria-pressed={s === side} onClick={() => setSide(s)}>{t(s)}</button>
         ))}
       </div>
-      <div role="group" aria-label={t(side)} className="grid grid-cols-3 gap-1 sm:grid-cols-6">
+      <div role="group" aria-label={t(side)} className="grid grid-cols-3 gap-1 @lg:grid-cols-6">
         {(side === 'hot' ? HOT : COLD).map((id) => (
           <button key={id} className="option flex flex-col items-center px-1 pt-1.5 pb-1" aria-pressed={id === chosen} onClick={() => chooseDrink(id)}>
-            <DrinkGlyph drink={DRINKS[id]} layers={portrait(id)} iced={DRINKS[id].build.includes('ice')} className="h-11 lg:h-14" />
+            <DrinkGlyph drink={DRINKS[id]} layers={portrait(id)} iced={DRINKS[id].build.includes('ice')} className="glyph h-11 lg:h-14" />
             <span className="flex min-h-9 items-center text-center text-[0.9375rem] leading-tight">{DRINKS[id].name[lang]}</span>
           </button>
         ))}
@@ -54,7 +54,7 @@ export function QuickBeans() {
   const chosen = useLab((s) => s.recipe.bean);
   return (
     <div>
-      <div role="group" aria-label={t('station_beans')} className="grid grid-cols-2 gap-1 sm:grid-cols-3">
+      <div role="group" aria-label={t('station_beans')} className="grid grid-cols-2 gap-1 @lg:grid-cols-3">
         {BEAN_IDS.map((id) => (
           <button key={id} className="option flex items-center gap-2 px-2 py-1.5" aria-pressed={id === chosen} onClick={() => chooseBean(id)}>
             <BeanMark colour={BEANS[id].colour} />
@@ -78,7 +78,7 @@ export function QuickEspresso() {
   const goal = useLab((s) => s.recipe.dose * 2);
   if (phase === 'idle')
     return (
-      <div className="grid items-center gap-x-5 sm:grid-cols-[minmax(0,1fr)_auto]">
+      <div className="grid items-center gap-x-5 @lg:grid-cols-[minmax(0,1fr)_auto]">
         <RecipeSlider name="grind" unit="µm" spokenUnit="micron" ends={['grindFine', 'grindCoarse']} />
         <UseStart />
       </div>
@@ -137,16 +137,16 @@ export function QuickFlavour() {
   const pumps = useOrder((s) => s.pumps);
   const full = totalPumps(pumps) >= MAX_PUMPS;
   return (
-    <ul className="grid grid-cols-2 gap-x-4 sm:grid-cols-3">
+    <ul className="grid grid-cols-2 gap-x-2 @xs:gap-x-4 @lg:grid-cols-3">
       {FLAVOUR_IDS.map((id) => {
         const name = FLAVOURS[id].name[lang];
         return (
-          <li key={id} className="flex items-center gap-2">
-            <span className="h-6 w-1.5 shrink-0 outline outline-edge" style={{ background: FLAVOURS[id].colour }} aria-hidden="true" />
-            <span className="min-w-0 flex-1 text-[0.9375rem] leading-tight font-semibold">{name}</span>
-            <button className="icon-button min-w-8! border-transparent! bg-transparent! aria-disabled:opacity-40" aria-disabled={pumps[id] === 0} onClick={() => pumps[id] > 0 && pump(id, -1)} aria-label={t('removePump', { name })}><Icon name="minus" size={17} /></button>
+          <li key={id} className="flex items-center gap-0.5 @xs:gap-2">
+            <span className="hidden h-6 w-1.5 shrink-0 outline @xs:block outline-edge" style={{ background: FLAVOURS[id].colour }} aria-hidden="true" />
+            <span className="min-w-0 flex-1 text-sm leading-tight font-semibold @xs:text-[0.9375rem]">{name}</span>
+            <button className="icon-button w-7! min-w-7! @xs:w-auto! @xs:min-w-8! border-transparent! bg-transparent! aria-disabled:opacity-40" aria-disabled={pumps[id] === 0} onClick={() => pumps[id] > 0 && pump(id, -1)} aria-label={t('removePump', { name })}><Icon name="minus" size={17} /></button>
             <span className="steady w-3 text-center text-lg font-semibold">{pumps[id]}</span>
-            <button className="icon-button min-w-8! border-transparent! bg-transparent! aria-disabled:opacity-40" aria-disabled={full} onClick={() => !full && pump(id, 1)} aria-label={t('addPump', { name })}><Icon name="plus" size={17} /></button>
+            <button className="icon-button w-7! min-w-7! @xs:w-auto! @xs:min-w-8! border-transparent! bg-transparent! aria-disabled:opacity-40" aria-disabled={full} onClick={() => !full && pump(id, 1)} aria-label={t('addPump', { name })}><Icon name="plus" size={17} /></button>
           </li>
         );
       })}

@@ -25,7 +25,7 @@ export function Guest() {
     );
   if (served) return null;
   return (
-    <div className="glass absolute top-16 left-3 z-10 max-w-[calc(100%-1.5rem)] px-3 py-1.5 leading-snug sm:left-5 lg:left-6" role="note" aria-label={t('ticket', { name })}>
+    <div className="ticket glass absolute top-16 left-3 z-10 max-w-[calc(100%-1.5rem)] px-3 py-1.5 leading-snug sm:left-5 lg:left-6" role="note" aria-label={t('ticket', { name })}>
       <p><strong className="font-semibold">{DRINKS[order.drink].name[lang]}</strong> <span className="text-soft">{t('forGuest', { name })}</span></p>
       <p className="text-soft">{order.wishes.map((w) => wishNote(w)[lang]).join(', ')}</p>
     </div>
