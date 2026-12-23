@@ -1,0 +1,227 @@
+@import 'tailwindcss';
+
+/* ---------------------------------------------------------------------------
+   Design tokens. Rebrand here: change the colours and the two font stacks.
+   Bodoni names things, Mukta does the work. Mukta covers both scripts in one family.
+--------------------------------------------------------------------------- */
+:root {
+  --font-display: 'Bodoni Moda Variable', 'Rozha One', Didot, serif;
+  --font-body: 'Mukta', system-ui, sans-serif;
+
+  --page: #141312;
+  --glass: rgb(24 23 21 / 0.94);
+  --glass-edge: rgb(236 231 223 / 0.12);
+  --raised: rgb(236 231 223 / 0.06);
+  --ink: #ece7df;
+  --ink-soft: #b0a89e;
+  --accent: #cfa66b;
+  --accent-ink: #17130d;
+  --line: #857c71;
+  --focus: #f0d3a4;
+  --stage-ink: #ece7df;
+}
+
+[data-theme='light'] {
+  --page: #dfddd9;
+  --glass: rgb(250 250 249 / 0.95);
+  --glass-edge: rgb(28 26 24 / 0.16);
+  --raised: rgb(28 26 24 / 0.055);
+  --ink: #1d1b19;
+  --ink-soft: #57524c;
+  --accent: #6d4a22;
+  --accent-ink: #fbf9f6;
+  --line: #797169;
+  --focus: #4a2f10;
+  --stage-ink: #1d1b19;
+}
+
+@theme inline {
+  --font-display: var(--font-display);
+  --font-body: var(--font-body);
+  --color-page: var(--page);
+  --color-ink: var(--ink);
+  --color-soft: var(--ink-soft);
+  --color-accent: var(--accent);
+  --color-accent-ink: var(--accent-ink);
+  --color-line: var(--line);
+  --color-raised: var(--raised);
+  --color-edge: var(--glass-edge);
+}
+
+@layer base {
+  html {
+    background: var(--page);
+    color: var(--ink);
+    font-family: var(--font-body);
+  }
+  [data-theme='dark'] { color-scheme: dark; }
+  [data-theme='light'] { color-scheme: light; }
+  button { cursor: pointer; }
+  button:disabled, [aria-disabled='true'] { cursor: not-allowed; }
+  :focus-visible {
+    outline: 3px solid var(--focus);
+    outline-offset: 3px;
+  }
+  dialog::backdrop { background: rgb(10 6 4 / 0.72); }
+}
+
+@layer components {
+  .glass {
+    background: var(--glass);
+    border: 1px solid var(--glass-edge);
+    border-radius: 6px;
+  }
+  @media (min-width: 64rem) {
+    .glass { backdrop-filter: blur(18px) saturate(1.3); }
+  }
+  /* Full width on a phone, a floating tray on anything wider. */
+  .dock {
+    position: absolute;
+    inset: auto 0 0;
+    z-index: 10;
+    display: grid;
+    gap: 0.5rem;
+    max-height: 62dvh;
+    overflow-y: auto;
+    padding: 0.75rem 1rem max(0.75rem, env(safe-area-inset-bottom));
+    border-width: 1px 0 0;
+    border-radius: 0;
+  }
+  @media (min-width: 48rem) {
+    .dock {
+      inset: auto auto 1.25rem 50%;
+      width: min(60rem, calc(100% - 2.5rem));
+      translate: -50% 0;
+      padding: 1rem 1.25rem;
+      border-width: 1px;
+      border-radius: 6px;
+    }
+  }
+  .bubble {
+    position: absolute;
+    top: 0;
+    left: 0;
+    z-index: 10;
+    width: max-content;
+    max-width: min(20rem, calc(100% - 1.5rem));
+    padding: 0.625rem 1rem 0.75rem;
+    border-radius: 14px 14px 14px 3px;
+    background: #f6f1e8;
+    color: #1d1b19;
+    pointer-events: none;
+    --ink-soft: #57524c;
+    box-shadow: 0 6px 24px rgb(0 0 0 / 0.28);
+    transition: opacity 0.3s;
+  }
+  .link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    min-height: 2.25rem;
+    font-weight: 600;
+    color: var(--ink-soft);
+    text-decoration: underline transparent;
+    text-underline-offset: 4px;
+  }
+  .link:hover { color: var(--ink); text-decoration-color: currentcolor; }
+  .icon-button {
+    display: grid;
+    place-items: center;
+    min-width: 2.75rem;
+    height: 2.75rem;
+    border-radius: 4px;
+    color: var(--ink);
+    background: var(--glass);
+    border: 1px solid var(--glass-edge);
+    transition: background-color 0.2s;
+  }
+  .icon-button:hover { background: color-mix(in oklab, var(--glass), var(--accent) 22%); }
+
+  .button-primary {
+    min-height: 3rem;
+    padding-inline: 1.5rem;
+    border-radius: 4px;
+    background: var(--accent);
+    color: var(--accent-ink);
+    font-size: 1.0625rem;
+    font-weight: 600;
+    transition: filter 0.2s;
+  }
+  .button-primary:hover { filter: brightness(1.08); }
+  .button-primary[aria-disabled='true'] { filter: saturate(0.4); }
+
+  .button-quiet {
+    min-height: 2.75rem;
+    padding-inline: 1rem;
+    border-radius: 4px;
+    border: 1px solid var(--line);
+    font-weight: 600;
+    transition: background-color 0.2s;
+  }
+  .button-quiet:hover { background: var(--raised); }
+
+  /* A choice in a list or grid. Selection shows as a border and a mark, never colour alone. */
+  .option {
+    position: relative;
+    border: 1px solid transparent;
+    border-radius: 4px;
+    text-align: left;
+    transition: background-color 0.2s;
+  }
+  .option:hover { background: var(--raised); }
+  .option[aria-pressed='true'] { border-color: var(--accent); background: var(--raised); }
+  .option:disabled { opacity: 0.55; }
+
+  /* Numerals that change many times a second must not shift sideways. */
+  .steady { font-variant-numeric: tabular-nums lining-nums; }
+}
+
+/* Range input: 44px tall hit area, slim visible track, filled up to the thumb. */
+.slider {
+  appearance: none;
+  display: block;
+  width: 100%;
+  height: 2.75rem;
+  background: transparent;
+  cursor: pointer;
+  touch-action: pan-y;
+}
+.slider::-webkit-slider-runnable-track {
+  height: 2px;
+  border-radius: 1px;
+  background: linear-gradient(90deg, var(--accent) var(--fill), var(--line) var(--fill));
+}
+.slider::-moz-range-track { height: 2px; border-radius: 1px; background: var(--line); }
+.slider::-moz-range-progress { height: 2px; border-radius: 1px; background: var(--accent); }
+.slider::-webkit-slider-thumb {
+  appearance: none;
+  width: 18px;
+  height: 18px;
+  margin-top: -8px;
+  border-radius: 50%;
+  background: var(--ink);
+  border: 0;
+}
+.slider::-moz-range-thumb {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--ink);
+  border: 0;
+}
+.slider:focus-visible { outline: none; }
+.slider:focus-visible::-webkit-slider-thumb { outline: 3px solid var(--focus); outline-offset: 3px; }
+.slider:focus-visible::-moz-range-thumb { outline: 3px solid var(--focus); outline-offset: 3px; }
+.slider:disabled { cursor: not-allowed; opacity: 0.55; }
+
+@keyframes rise {
+  from { opacity: 0; }
+}
+.rise { animation: rise 0.5s cubic-bezier(0.2, 0.7, 0.2, 1); }
+
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .glass, .icon-button { background: var(--page); backdrop-filter: none; }
+}

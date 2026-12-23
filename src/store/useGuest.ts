@@ -1,0 +1,50 @@
+/** Who is at the counter, what they asked for, and what they thought of it. */
+import { create } from 'zustand';
+import { persist } from 'zustand/middleware';
+import { BRAND } from '../brand';
+import { DRINKS } from '../model/drinks';
+import { makeOrder, PEOPLE, react, type Order, type Reaction, type Served } from '../model/customers';
+import type { useOrder } from './useOrder';
+
+interface GuestState {
+  /** Counts up. The person is PEOPLE[visit % PEOPLE.length]. */
+  visit: number;
+  order: Order;
+  reaction: Reaction | null;
+  /** In rupees, kept between visits to the page. */
+  tips: number;
+  taste: (cup: Served) => void;
+  next: () => void;
+}
+
+export const useGuest = create<GuestState>()(
+  persist(
+    (set) => ({
+      visit: 0,
+      // A gentle first order: the menu opens on this drink.
+      order: { drink: 'cappuccino', wishes: [{ kind: 'art', art: 'heart' }] },
+      reaction: null,
+      tips: 0,
+      taste: (cup) =>
+        set((s) => {
+          if (s.reaction) return s;
+          const reaction = react(s.order, cup);
+          return { reaction, tips: s.tips + reaction.tip };
+        }),
+      next: () => set((s) => ({ visit: s.visit + 1, order: makeOrder(Math.random, s.order.drink), reaction: null })),
+    }),
+    {
+      name: `${BRAND.storageKey}-tips`,
+      partialize: ({ tips }) => ({ tips }),
+      merge: (saved, current) => {
+        const tips = (saved as { tips?: unknown } | undefined)?.tips;
+        return { ...current, tips: typeof tips === 'number' && Number.isFinite(tips) && tips >= 0 ? tips : 0 };
+      },
+    },
+  ),
+);
+export const guestAt = (visit: number) => PEOPLE[visit % PEOPLE.length]!;
+
+/** They order, wander off while you work, and come back when the drink is up. */
+export const isServed = ({ station, drink, built }: Pick<ReturnType<typeof useOrder.getState>, 'station' | 'drink' | 'built'>) =>
+  station === 'build' && built >= DRINKS[drink].build.length;
