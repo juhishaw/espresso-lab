@@ -2,10 +2,11 @@
 import { Environment, Lightformer } from '@react-three/drei';
 import { useFrame } from '@react-three/fiber';
 import { useLayoutEffect, useMemo, useRef } from 'react';
-import { Object3D, SphereGeometry, type Group, type InstancedMesh } from 'three';
+import { Object3D, type Group, type InstancedMesh } from 'three';
 import { BEANS } from '../model/beans';
 import { stage } from '../store/director';
 import { useLab, type Theme } from '../store/useLab';
+import { smallBean } from './bean';
 import { woodTexture } from './textures';
 
 export const MOODS = {
@@ -79,22 +80,11 @@ function KeyLight({ intensity, colour, rim }: { intensity: number; colour: strin
   );
 }
 
-/** Coffee beans: squashed spheres with a groove pressed into the flat side. */
+/** A few beans that got away. */
 function Beans() {
   const bean = useLab((s) => s.recipe.bean);
   const mesh = useRef<InstancedMesh>(null);
-  const shape = useMemo(() => {
-    const g = new SphereGeometry(1, 20, 14);
-    const p = g.attributes.position!;
-    for (let i = 0; i < p.count; i++) {
-      let y = p.getY(i) * 0.55;
-      const groove = Math.exp(-((p.getZ(i) / 0.13) ** 2));
-      if (y > 0) y = y * 0.75 - groove * 0.24 * (1 - Math.abs(p.getX(i)));
-      p.setXYZ(i, p.getX(i), y, p.getZ(i) * 0.7);
-    }
-    g.computeVertexNormals();
-    return g;
-  }, []);
+  const shape = useMemo(smallBean, []);
 
   // Fixed pseudo-random scatter, so the counter looks the same on every visit.
   const spots = useMemo(

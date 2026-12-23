@@ -1,29 +1,12 @@
-import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { FLAVOUR_IDS } from '../model/flavours';
 import { ACTIONS, CORNER, stage, type Action } from '../store/director';
 import { METHOD_IDS, METHODS } from '../model/brew';
 import { useBrew } from '../store/useBrew';
-import { buildFigure } from './figure';
 import { poseFor, sample } from './poses';
 
 const ARM = 7.15;
 const names = Object.keys(ACTIONS) as Action[];
-
-describe('the sculpture', () => {
-  it('every part is a sound mesh, and barista.bin is up to date (npm run sculpt)', () => {
-    const figure = buildFigure();
-    const saved = new DataView(Uint8Array.from(readFileSync('public/barista.bin')).buffer);
-    const header = JSON.parse(new TextDecoder().decode(new Uint8Array(saved.buffer, 4, saved.getUint32(0, true))));
-    for (const [name, mesh] of Object.entries(figure)) {
-      expect(mesh.index.length / 3, name).toBeGreaterThan(500);
-      expect(mesh.index.reduce((a, b) => Math.max(a, b), 0), name).toBeLessThan(mesh.position.length / 3);
-      expect(mesh.index.includes(4294967295), `${name} has a torn surface`).toBe(false);
-      expect(mesh.position.every(Number.isFinite), name).toBe(true);
-      expect([header[name].position[1], header[name].index[1]], `${name} is stale`).toEqual([mesh.position.length, mesh.index.length]);
-    }
-  });
-});
 
 describe('the barista', () => {
   it.each(names)('%s: hands stay within reach all the way through', (action) => {

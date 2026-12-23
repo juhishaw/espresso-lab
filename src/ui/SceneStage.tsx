@@ -10,7 +10,7 @@ import { FallbackCup } from './FallbackCup';
 const Scene = lazy(() => import('../scene/Scene'));
 
 /** WebGL2 missing, drawn in software, or very little memory: skip 3D. `?simple` forces it. */
-function canRun3D(): boolean {
+export function canRun3D(): boolean {
   if (new URLSearchParams(location.search).has('simple')) return false;
   try {
     const gl = document.createElement('canvas').getContext('webgl2');

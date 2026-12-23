@@ -1,11 +1,12 @@
 /** Grinder, syrups, ice, and whatever the barista is holding. */
 import { RoundedBox } from '@react-three/drei';
 import { useFrame } from '@react-three/fiber';
-import { useMemo, useRef, type ReactNode } from 'react';
+import { useLayoutEffect, useMemo, useRef, type ReactNode } from 'react';
 import { CatmullRomCurve3, Color, Object3D, Vector2, Vector3, type Group, type InstancedMesh, type Mesh, type MeshStandardMaterial } from 'three';
 import { BRAND } from '../brand';
 import { artPour } from '../latte/cupArt';
-import { BARREL } from './act';
+import { BEAN } from './act';
+import { smallBean } from './bean';
 import { BEANS } from '../model/beans';
 import { DRINKS } from '../model/drinks';
 import { FLAVOUR_IDS, FLAVOURS } from '../model/flavours';
@@ -40,7 +41,7 @@ export function BarTools() {
   );
 }
 
-function Grinder() {
+export function Grinder() {
   const bean = useLab((s) => s.recipe.bean);
   const shaker = useRef<Group>(null);
   const grounds = useRef<Mesh>(null);
@@ -61,6 +62,7 @@ function Grinder() {
         <mesh position={[0, 1.75, 0.62]} castShadow><boxGeometry args={[0.5, 0.1, 0.5]} /><Steel /></mesh>
         <group position={[0, 3.72, -0.1]}>
           <mesh castShadow><latheGeometry args={[fill, 40]} /><meshStandardMaterial color={BEANS[bean].colour} roughness={0.5} /></mesh>
+          <HopperBeans />
           <mesh renderOrder={3}><latheGeometry args={[hopper, 48]} /><Clear /></mesh>
           <mesh position-y={1.53} castShadow><cylinderGeometry args={[0.92, 0.92, 0.08, 48]} /><Black /></mesh>
         </group>
@@ -68,6 +70,30 @@ function Grinder() {
       <mesh ref={grounds} position={[0, 2.2, 0.82]} visible={false}><cylinderGeometry args={[0.05, 0.13, 0.75, 12]} /><meshStandardMaterial color="#4a2a17" roughness={1} /></mesh>
     </group>
   );
+}
+
+const IN_HOPPER = 230;
+/** Packed against the glass and heaped on top, where you can see them. */
+function HopperBeans() {
+  const bean = useLab((s) => s.recipe.bean);
+  const mesh = useRef<InstancedMesh>(null);
+  const shape = useMemo(smallBean, []);
+  useLayoutEffect(() => {
+    const d = new Object3D();
+    for (let i = 0; i < IN_HOPPER; i++) {
+      const a = i * 2.39996;
+      const heap = i % 4 === 0;
+      const up = Math.sqrt(i / IN_HOPPER);
+      const r = heap ? 0.78 * Math.sqrt(((i / 4) * 0.7549) % 1) : 0.35 + up * 0.46;
+      d.position.set(Math.cos(a) * r, heap ? 1.24 - r * r * 0.18 : 0.08 + up * 1.08, Math.sin(a) * r);
+      d.rotation.set(Math.sin(i * 12.9) * 3, i * 1.7, Math.sin(i * 78.2) * 3);
+      d.scale.setScalar(0.1);
+      d.updateMatrix();
+      mesh.current?.setMatrixAt(i, d.matrix);
+    }
+    if (mesh.current) mesh.current.instanceMatrix.needsUpdate = true;
+  }, []);
+  return <instancedMesh ref={mesh} args={[shape, undefined, IN_HOPPER]} frustumCulled={false} castShadow receiveShadow><meshStandardMaterial color={BEANS[bean].colour} roughness={0.42} /></instancedMesh>;
 }
 
 function Syrups() {
@@ -351,25 +377,26 @@ function Held() {
 const STREAM = { water: '#cfdadd', tonic: '#cfdadd', milk: '#f5ecdc', art: '#f9f1e4', espresso: '#43200f', foam: '#f9f1e4' } as const;
 
 const FALLING = 26;
-/** Beans hopping out of the barrel and into the hopper. */
-function FallingBeans() {
+/** The big bean breaks up, and the small ones arc into the hopper. */
+export function FallingBeans() {
   const bean = useLab((s) => s.recipe.bean);
   const mesh = useRef<InstancedMesh>(null);
   const dummy = useMemo(() => new Object3D(), []);
+  const shape = useMemo(smallBean, []);
   useFrame(() => {
     if (!mesh.current) return;
-    const on = stage.action === 'beans' && stage.time > 1;
+    const on = stage.action === 'beans' && stage.time > 1.3;
     mesh.current.visible = on;
     if (!on) return;
     for (let i = 0; i < FALLING; i++) {
-      const born = 1 + (i / FALLING) * 1.05;
+      const born = 1.35 + (i / FALLING) * 0.7;
       const age = stage.time - born;
       const wander = Math.sin(i * 12.9) * 0.3;
       const k = Math.min(1, Math.max(0, age / 0.75));
       // A high arc from the barrel into the hopper.
-      dummy.position.set(BARREL.stop + (SPOT.grinder[0] - BARREL.stop) * k + wander * 0.6, 1.9 + 3.5 * k + 9 * k * (1 - k), BARREL.z + (SPOT.grinder[2] - BARREL.z) * k + Math.cos(i * 7.7) * 0.2);
+      dummy.position.set(BEAN.stop + (SPOT.grinder[0] - BEAN.stop) * k + wander, 0.95 + Math.cos(i * 4.1) * 0.5 * (1 - k) + 4.4 * k + 7 * k * (1 - k), BEAN.z + (SPOT.grinder[2] - BEAN.z) * k + Math.cos(i * 7.7) * 0.2);
       dummy.rotation.set(age * 9 + i, i, age * 7);
-      dummy.scale.set(0.11, 0.07, 0.08).multiplyScalar(age > 0 && k < 1 ? 1.25 : 0);
+      dummy.scale.setScalar(age > 0 && k < 1 ? 0.17 : 0);
       dummy.updateMatrix();
       mesh.current.setMatrixAt(i, dummy.matrix);
     }
@@ -377,7 +404,7 @@ function FallingBeans() {
   });
   return (
     <instancedMesh ref={mesh} args={[undefined, undefined, FALLING]} visible={false} frustumCulled={false} castShadow>
-      <sphereGeometry args={[1, 10, 8]} />
+      <primitive object={shape} attach="geometry" />
       <meshStandardMaterial color={BEANS[bean].colour} roughness={0.45} />
     </instancedMesh>
   );

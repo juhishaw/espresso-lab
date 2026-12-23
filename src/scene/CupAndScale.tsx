@@ -22,7 +22,7 @@ export function CupAndScale({ calm }: { calm: boolean }) {
   );
 }
 
-function Glass() {
+export function Glass() {
   const profile = useMemo(() => {
     const { floor, innerRadius: ri, outerRadius: ro, height } = CUP;
     return [
@@ -56,7 +56,7 @@ function Glass() {
   );
 }
 
-function Coffee({ calm }: { calm: boolean }) {
+export function Coffee({ calm }: { calm: boolean }) {
   const root = useRef<Group>(null);
   const body = useRef<Mesh>(null);
   const crema = useRef<Mesh>(null);

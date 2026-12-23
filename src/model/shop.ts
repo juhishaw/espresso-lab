@@ -11,10 +11,10 @@ export interface Good {
   colour?: string;
 }
 export const GOODS = {
-  cocoa: { slot: 'overalls', name: b('Cinnamon overalls', 'दालचीनी डंगरी'), price: 0, colour: '#a55c2c' },
-  olive: { slot: 'overalls', name: b('Olive overalls', 'ज़ैतूनी डंगरी'), price: 60, colour: '#73753f' },
-  indigo: { slot: 'overalls', name: b('Indigo overalls', 'नील डंगरी'), price: 60, colour: '#3b5877' },
-  rose: { slot: 'overalls', name: b('Rose overalls', 'गुलाबी डंगरी'), price: 80, colour: '#b9676b' },
+  cocoa: { slot: 'overalls', name: b('Forest apron', 'गहरा हरा एप्रन'), price: 0, colour: '#24463a' },
+  olive: { slot: 'overalls', name: b('Olive apron', 'ज़ैतूनी एप्रन'), price: 60, colour: '#73753f' },
+  indigo: { slot: 'overalls', name: b('Indigo apron', 'नील एप्रन'), price: 60, colour: '#3b5877' },
+  rose: { slot: 'overalls', name: b('Rose apron', 'गुलाबी एप्रन'), price: 80, colour: '#b9676b' },
   flat: { slot: 'cap', name: b('Espresso cap', 'एस्प्रेसो टोपी'), price: 0, colour: '#4f2b17' },
   mustard: { slot: 'cap', name: b('Mustard cap', 'सरसों टोपी'), price: 40, colour: '#d29a31' },
   beret: { slot: 'cap', name: b('Red beret', 'लाल बेरे'), price: 90, colour: '#a83a2e' },

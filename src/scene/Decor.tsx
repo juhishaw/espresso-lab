@@ -40,7 +40,7 @@ const Pot = ({ r, h, colour }: { r: number; h: number; colour: string }) => (
   </group>
 );
 
-function Tulsi() {
+export function Tulsi() {
   // Spread by the golden angle, so leaves never line up.
   const leaves = useMemo(() => Array.from({ length: 70 }, (_, i) => { const a = i * 2.39996; const up = i / 70; const r = 0.15 + Math.sin(up * Math.PI) * 0.62; return { p: [Math.cos(a) * r, 1.35 + up * 1.7, Math.sin(a) * r] as const, a }; }), []);
   return (
@@ -52,7 +52,7 @@ function Tulsi() {
   );
 }
 
-function Monstera() {
+export function Monstera() {
   return (
     <group>
       <Pot r={0.95} h={1.3} colour="#e6dac6" />

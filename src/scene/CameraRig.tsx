@@ -29,9 +29,9 @@ const VIEWS = {
   /** Him and the whole bar, to try things on. */
   shop: { target: [2.9, 3.3, 0], radius: 21, theta: 0.04, phi: 1.4 },
   /** Side on, so both the guest and the barista are in the frame. */
-  guest: { target: [3.6, 3.1, 4], radius: 15.5, theta: 0.72, phi: 1.36 },
-  order: { target: [2.9, 4, 4], radius: 23, theta: 0.98, phi: 1.36 },
-  guestArt: { target: [26.6, 3.1, 4], radius: 15.5, theta: 0.72, phi: 1.36 },
+  guest: { target: [2.9, 1.9, 3], radius: 13, theta: 0.12, phi: 1.36 },
+  order: { target: [3.6, 3, 1.5], radius: 15.5, theta: 0.12, phi: 1.36 },
+  guestArt: { target: [25.9, 1.9, 3], radius: 13, theta: 0.12, phi: 1.36 },
   grinder: { target: [8.6, 2.9, 0.4], radius: 20, theta: 0.1, phi: 1.3 },
   tamp: { target: [4.4, 3.4, 0.6], radius: 18.5, theta: 0.05, phi: 1.3 },
   machine: { target: [-0.9, 2.8, 0], radius: 20, theta: 0.16, phi: 1.34 },
@@ -115,11 +115,10 @@ export function CameraRig({ calm }: { calm: boolean }) {
     const v = VIEWS[name];
     const target = new Vector3(...(v.target as [number, number, number]));
     // Room for the guest's whole head. On the wide verdict page, also slide left to leave the words room.
-    let radius = v.radius * back;
+    const radius = v.radius * back;
     if (name.startsWith('guest')) {
       const wide = size.width > size.height * 1.8;
-      target.add(wide ? new Vector3(2.6, 1.15, -2.3) : new Vector3(-0.7, 1.75, 0.6));
-      radius *= 1.42;
+      target.add(wide ? new Vector3(3, 0.6, 0) : new Vector3(0, 0.6, 0));
     }
     goal.current = { target, theta: v.theta, phi: v.phi, radius };
   }, [name, back, size]);

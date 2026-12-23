@@ -14,18 +14,22 @@ export interface Person {
   name: Bilingual;
   skin: string;
   hair: string;
-  style: 'hair' | 'hairShort' | 'hairLong';
+  style: 'short' | 'long' | 'wavy' | 'bun' | 'curls';
   shirt: string;
+  trousers: string;
+  /** A long tunic. */
+  kurta?: boolean;
+  moustache?: boolean;
   size: number;
   hello: Bilingual;
 }
 export const PEOPLE: readonly Person[] = [
-  { name: b('Meera', 'मीरा'), skin: '#b57a54', hair: '#17100d', style: 'hairLong', shirt: '#8c3f35', size: 0.97, hello: b('Namaste! It smells lovely in here.', 'नमस्ते! कितनी अच्छी ख़ुशबू है।') },
-  { name: b('Kabir', 'कबीर'), skin: '#9a6241', hair: '#120d0b', style: 'hairShort', shirt: '#2f4a5c', size: 1.05, hello: b('Hey! Long morning already.', 'और भई! सुबह से भागदौड़ है।') },
-  { name: b('Tenzin', 'तेनज़िन'), skin: '#c8926a', hair: '#15100e', style: 'hairShort', shirt: '#6f6a3a', size: 1, hello: b('Hello, hello! Good to see you.', 'हेलो, हेलो! मिलकर अच्छा लगा।') },
-  { name: b('Zoya', 'ज़ोया'), skin: '#c99872', hair: '#3a2015', style: 'hairLong', shirt: '#3f6355', size: 0.95, hello: b('Hi! I have been looking forward to this.', 'हाय! इसी का इंतज़ार था।') },
-  { name: b('Arun', 'अरुण'), skin: '#7c4b31', hair: '#6d6661', style: 'hairShort', shirt: '#8a8478', size: 1.02, hello: b('Good day to you!', 'आपका दिन शुभ हो!') },
-  { name: b('Lena', 'लेना'), skin: '#dcae8c', hair: '#8a5a30', style: 'hair', shirt: '#5a4a72', size: 1, hello: b('Hi there! This is my first visit.', 'हाय! मैं पहली बार आई हूँ।') },
+  { name: b('Meera', 'मीरा'), skin: '#b57a54', hair: '#17100d', style: 'long', kurta: true, trousers: '#e9dcc4', shirt: '#a8453a', size: 0.97, hello: b('Namaste! It smells lovely in here.', 'नमस्ते! कितनी अच्छी ख़ुशबू है।') },
+  { name: b('Kabir', 'कबीर'), skin: '#9a6241', hair: '#120d0b', style: 'short', trousers: '#6b5a45', shirt: '#35566d', size: 1.05, hello: b('Hey! Long morning already.', 'और भई! सुबह से भागदौड़ है।') },
+  { name: b('Tenzin', 'तेनज़िन'), skin: '#c8926a', hair: '#15100e', style: 'short', trousers: '#3f3a34', shirt: '#7d7740', size: 1, hello: b('Hello, hello! Good to see you.', 'हेलो, हेलो! मिलकर अच्छा लगा।') },
+  { name: b('Zoya', 'ज़ोया'), skin: '#c99872', hair: '#3a2015', style: 'curls', trousers: '#40597a', shirt: '#47705f', size: 0.95, hello: b('Hi! I have been looking forward to this.', 'हाय! इसी का इंतज़ार था।') },
+  { name: b('Arun', 'अरुण'), skin: '#7c4b31', hair: '#6d6661', style: 'short', moustache: true, kurta: true, trousers: '#efe6d6', shirt: '#a39a88', size: 1.02, hello: b('Good day to you!', 'आपका दिन शुभ हो!') },
+  { name: b('Lena', 'लेना'), skin: '#dcae8c', hair: '#8a5a30', style: 'wavy', trousers: '#4a4038', shirt: '#6d5a88', size: 1, hello: b('Hi there! This is my first visit.', 'हाय! मैं पहली बार आई हूँ।') },
 ];
 
 export type Wish =

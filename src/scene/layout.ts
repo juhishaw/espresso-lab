@@ -1,6 +1,10 @@
 /** Shared measurements for the scene. One unit is roughly 4 cm. */
 import { clamp } from '../model/extraction';
 
+export { clamp };
+/** Glide towards a value at the same speed on every screen, fast or slow. */
+export const damp = (from: number, to: number, rate: number, dt: number) => from + (to - from) * (1 - Math.exp(-rate * dt));
+
 export const TRAY_TOP = 0.24;
 export const SCALE_TOP = 0.54;
 

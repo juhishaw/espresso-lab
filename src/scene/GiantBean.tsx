@@ -4,14 +4,14 @@
  */
 import { useFrame } from '@react-three/fiber';
 import { useMemo, useRef } from 'react';
-import { AdditiveBlending, SphereGeometry, Vector3, type Group, type Mesh, type MeshBasicMaterial, type MeshStandardMaterial } from 'three';
+import { AdditiveBlending, Vector3, type Group, type Mesh, type MeshBasicMaterial, type MeshStandardMaterial } from 'three';
 import { BEANS } from '../model/beans';
 import { TARGET } from '../model/scoring';
 import { live } from '../store/shotRunner';
 import { useLab } from '../store/useLab';
 import { useOrder } from '../store/useOrder';
-import { smoothstep } from './layout';
-import { damp } from './Person';
+import { beanHalf, smallBean } from './bean';
+import { damp, smoothstep } from './layout';
 import { glowTexture } from './textures';
 
 const pulling = () => { const { phase } = useLab.getState(); return useOrder.getState().station === 'espresso' && (phase === 'brewing' || phase === 'draining'); };
@@ -22,20 +22,6 @@ function sweetness(): number {
   return smoothstep(min - 8, min, pct) * (1 - smoothstep(max, max + 1.5, pct));
 }
 
-/** One half, with the seam down the middle bent into the S that real beans have. */
-function half(side: 0 | 1): SphereGeometry {
-  const g = new SphereGeometry(1, 56, 56, side * Math.PI + Math.PI / 2, Math.PI);
-  const p = g.attributes.position!;
-  for (let i = 0; i < p.count; i++) {
-    const [x, y, z] = [p.getX(i), p.getY(i), p.getZ(i)];
-    // Round the lips of the seam inwards.
-    const lip = Math.exp(-((x / 0.12) ** 2)) * 0.1;
-    p.setXYZ(i, x * 0.72 + Math.sin(y * 2.6) * 0.1 * (1 - Math.abs(x)), y, z * 0.62 * (1 - lip));
-  }
-  g.computeVertexNormals();
-  return g;
-}
-
 export function GiantBean({ calm }: { calm: boolean }) {
   const bean = useLab((s) => s.recipe.bean);
   const root = useRef<Group>(null);
@@ -43,7 +29,9 @@ export function GiantBean({ calm }: { calm: boolean }) {
   const halves = [useRef<Mesh>(null), useRef<Mesh>(null)];
   const core = useRef<MeshStandardMaterial>(null);
   const halo = useRef<Mesh>(null);
-  const shapes = useMemo(() => [half(0), half(1)], []);
+  const shapes = useMemo(() => [beanHalf(0), beanHalf(1)], []);
+  // What is inside: a paler bean with its own groove, turned to face us.
+  const heart = useMemo(() => smallBean(72).rotateX(Math.PI / 2).rotateZ(Math.PI / 2), []);
   const pool = useMemo(glowTexture, []);
   const m = useRef({ open: 0, size: 0, spin: 0 }).current;
   const v = useMemo(() => ({ look: new Vector3(), right: new Vector3(), up: new Vector3(), at: new Vector3() }), []);
@@ -70,11 +58,11 @@ export function GiantBean({ calm }: { calm: boolean }) {
     // Swings to and fro, so the seam is always more or less in view.
     turn.current.rotation.set(0.1, -0.12 + Math.sin(m.spin) * 0.4, -0.42 + Math.sin(m.spin * 0.7) * 0.05);
     halves.forEach((h, i) => {
-      const s = i ? -1 : 1; // half(0) is the right one
+      const s = i ? -1 : 1; // beanHalf(0) is the right one
       h.current?.position.set(s * (0.012 + m.open * 0.24), 0, 0);
       h.current?.rotation.set(0, 0, -s * m.open * 0.16);
     });
-    core.current.emissiveIntensity = m.open ** 3 * 1.1;
+    core.current.emissiveIntensity = m.open ** 3 * 0.38;
     halo.current.visible = m.open > 0.01;
     (halo.current.material as MeshBasicMaterial).opacity = m.open ** 3 * 0.6;
   });
@@ -84,7 +72,7 @@ export function GiantBean({ calm }: { calm: boolean }) {
       <mesh ref={halo} position-z={-1}><planeGeometry args={[6, 6]} /><meshBasicMaterial map={pool} color="#e79a45" transparent depthWrite={false} blending={AdditiveBlending} /></mesh>
       <group ref={turn}>
         {shapes.map((g, i) => <mesh key={i} ref={halves[i]} geometry={g}><meshPhysicalMaterial color={BEANS[bean].colour} roughness={0.46} clearcoat={0.35} clearcoatRoughness={0.5} side={2} /></mesh>)}
-        <mesh scale={[0.6, 0.9, 0.5]}><sphereGeometry args={[1, 40, 30]} /><meshStandardMaterial ref={core} color="#2a1207" emissive="#ff7a1c" emissiveIntensity={0} roughness={0.8} /></mesh>
+        <mesh geometry={heart} position-z={-0.16} scale={[0.72, 0.86, 0.75]}><meshStandardMaterial ref={core} color="#c07a3a"emissive="#ff7a1c" emissiveIntensity={0} roughness={0.8} /></mesh>
       </group>
     </group>
   );

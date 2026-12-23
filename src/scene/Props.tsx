@@ -1,14 +1,14 @@
-/** The oversized things he works with: the crank, the barrel of beans, the lever, and a thermometer. */
+/** The oversized things he works with: the crank, one enormous bean, the lever, and a thermometer. */
 import { useFrame } from '@react-three/fiber';
 import { useMemo, useRef } from 'react';
-import { Vector3, type Group, type Mesh } from 'three';
+import { Vector3, type Group, type Mesh, type Quaternion } from 'three';
 import { BEANS } from '../model/beans';
 import { stage } from '../store/director';
 import { liveMilk } from '../store/milkRunner';
 import { useLab } from '../store/useLab';
-import { barrelX, BARREL, CRANK, crankAngle, leverEnd } from './act';
-import { lay } from './MiniBarista';
-import { damp } from './Person';
+import { BEAN, beanX, CRANK, crankAngle, leverEnd } from './act';
+import { beanHalf } from './bean';
+import { damp, smoothstep } from './layout';
 import { hands, SPOT } from './poses';
 import { Wisp } from './Steam';
 
@@ -19,7 +19,7 @@ export function Props({ calm }: { calm: boolean }) {
   return (
     <>
       <Crank />
-      <Barrel />
+      <BigBean />
       <Lever calm={calm} />
       <Thermometer />
       <Grounds calm={calm} />
@@ -27,7 +27,7 @@ export function Props({ calm }: { calm: boolean }) {
   );
 }
 
-function Crank() {
+export function Crank() {
   const arm = useRef<Group>(null);
   useFrame(() => arm.current && (arm.current.rotation.z = crankAngle()));
   return (
@@ -42,24 +42,28 @@ function Crank() {
   );
 }
 
-function Barrel() {
+export function BigBean() {
   const bean = useLab((s) => s.recipe.bean);
+  const root = useRef<Group>(null);
   const roll = useRef<Group>(null);
+  const halves = useMemo(() => [beanHalf(0), beanHalf(1)], []);
   useFrame(() => {
-    if (!roll.current) return;
-    const x = barrelX();
-    roll.current.position.x = x;
-    // Rolling without slipping, and upright once it has stopped.
-    roll.current.rotation.z = (BARREL.stop - x) / BARREL.radius;
+    if (!root.current || !roll.current) return;
+    const { action, time } = stage;
+    root.current.visible = action === 'beans' && time < 2.15;
+    if (!root.current.visible) return;
+    const x = beanX();
+    root.current.position.set(x, BEAN.radius * 0.72, BEAN.z);
+    // Rolls about its long side without slipping, then cracks into the hopper.
+    roll.current.rotation.set(0, 0, -(x - BEAN.start) / (BEAN.radius * 0.72));
+    root.current.scale.setScalar(BEAN.radius * smoothstep(0, 0.2, time) * (1 - smoothstep(1.4, 2.1, time)));
   });
   return (
-    <group ref={roll} position={[BARREL.stop, BARREL.radius, BARREL.z]}>
-      <group rotation-x={Math.PI / 2}>
-        {[-1, 1].map((s) => <mesh key={s} position-y={s * 0.36} rotation-x={s < 0 ? Math.PI : 0} castShadow><cylinderGeometry args={[BARREL.radius * 0.84, BARREL.radius * 0.97, 0.72, 44]} /><meshStandardMaterial color="#a8703f" roughness={0.75} /></mesh>)}
-        {[-0.48, 0, 0.48].map((y) => <mesh key={y} position-y={y} rotation-x={Math.PI / 2}><torusGeometry args={[BARREL.radius * (y ? 0.92 : 0.97), 0.035, 10, 52]} /><Brass /></mesh>)}
-        <mesh position-y={0.73}><cylinderGeometry args={[BARREL.radius * 0.72, BARREL.radius * 0.72, 0.03, 40]} /><meshStandardMaterial color="#e9d3b0" roughness={0.85} /></mesh>
-        {/* A bean on the lid says what is inside. */}
-        {[-1, 1].map((s) => <mesh key={s} position={[s * 0.15, 0.75, 0]} scale={[0.17, 0.05, 0.36]}><sphereGeometry args={[1, 24, 16]} /><meshStandardMaterial color={BEANS[bean].colour} roughness={0.5} /></mesh>)}
+    <group ref={root} visible={false}>
+      <group ref={roll}>
+        <group rotation-x={Math.PI / 2}>
+          {halves.map((g, i) => <mesh key={i} geometry={g} castShadow receiveShadow><meshPhysicalMaterial color={BEANS[bean].colour} roughness={0.5} clearcoat={0.3} clearcoatRoughness={0.5} side={2} /></mesh>)}
+        </group>
       </group>
     </group>
   );
@@ -135,4 +139,14 @@ function Grounds({ calm }: { calm: boolean }) {
       <Wisp at={dusty} position={[CRANK.centre[0] - 0.3, 3.1, CRANK.centre[2] + 1.1]} size={[3.2, 3]} color="#7d5430" calm={calm} key={bean} />
     </>
   );
+}
+
+const UP = new Vector3(0, 1, 0);
+/** A rod between two points. */
+function lay(mesh: { position: Vector3; quaternion: Quaternion; scale: Vector3 }, from: Vector3, to: Vector3, way: Vector3) {
+  way.subVectors(to, from);
+  const length = way.length();
+  mesh.position.addVectors(from, to).multiplyScalar(0.5);
+  mesh.quaternion.setFromUnitVectors(UP, way.normalize());
+  mesh.scale.y = length;
 }

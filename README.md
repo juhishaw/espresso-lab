@@ -12,10 +12,10 @@ An interactive 3D coffee bar. A customer walks up and orders. You make the decis
 - **A cue to stop.** The panel shows what to wait for, then says "Stop now". Behind the machine, a giant bean opens as the shot nears its sweet zone.
 - **Relax mode.** No scores and a slower pace, with rain, café murmur and soft music, all made in code.
 - **A tip jar.** Spend tips on plants, lamps, cups, wall colours, and the barista's clothes and hair.
-- **A scroll intro.** On a first visit only, and you can skip it.
+- **An opening film.** Drawn live in 3D, not a video file. It plays by itself; scroll, swipe or use the arrow keys to move through it. On a first visit only, and you can skip it.
 - **One question at a time.** The bar takes one side of the screen and a quiet panel holds the next decision. Tap the line under it for a short lesson, or **Details** for everything else.
 
-React 19, TypeScript, Vite, React Three Fiber, Tailwind CSS 4, Zustand and GSAP. Everything is generated in code, including the barista: no downloaded 3D models, textures or audio files.
+React 19, TypeScript, Vite, React Three Fiber, Tailwind CSS 4 and Zustand. Everything is generated in code, including the barista: no downloaded 3D models, textures or audio files.
 
 **[Play it in your browser](https://juhishaw.github.io/espresso-lab/)**
 
@@ -35,7 +35,6 @@ npm run dev
 | --- | --- |
 | `npm run dev` | Start the dev server |
 | `npm test` | Run the tests |
-| `npm run sculpt` | Rebuild the customers after editing `src/scene/figure.ts` |
 | `npm run lint` | Lint with oxlint |
 | `npm run build` | Type-check, then build to `dist/` |
 | `npm run preview` | Serve the production build |
@@ -116,9 +115,9 @@ The guide score compares your cup with a reference poured by the same simulator 
 ## How the people work
 
 - **The barista.** [`act.ts`](src/scene/act.ts) works out what the tiny barista should be doing from the state of the game: where to stand, where each hand goes and what face to pull. [`MiniBarista.tsx`](src/scene/MiniBarista.tsx) springs towards it.
-- **Customers' bodies.** [`figure.ts`](src/scene/figure.ts) describes the head, clothes and hands as blended distance functions, and `npm run sculpt` turns them into a mesh. The result is saved in `public/barista.bin` (2.2 MB, 1.7 MB gzipped), because building it in the browser took seconds.
+- **One body for everyone.** [`Folk.tsx`](src/scene/Folk.tsx) is the shared character: jointed arms and legs that reach for real points, and feet that stay planted while walking. The barista and the customers differ only in skin, hair and clothes.
 - **Movement.** [`poses.ts`](src/scene/poses.ts) holds keyframes for the hands and tools.
-- **Looks.** Customers share that body, with their own hair, clothes, skin tone and height. A small shader moves the mouth, cheeks and brows, so a smile or a frown is one number.
+- **The opening film.** [`WakeScene.tsx`](src/scene/WakeScene.tsx) works everything out from one clock, so it runs forwards and backwards. [`Lens.tsx`](src/scene/Lens.tsx) blurs the café behind by drawing it small and separately.
 - **Timing.** [`director.ts`](src/store/director.ts) plays one action at a time and then calls the next step, so the order still works without the 3D view.
 
 ## Architecture
