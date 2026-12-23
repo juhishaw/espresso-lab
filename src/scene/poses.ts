@@ -9,7 +9,7 @@ import { handPose } from './brewPoses';
 import { CORNER, stage, type Action } from '../store/director';
 
 export type Vec = [number, number, number];
-export type Item = 'bag' | 'portafilter' | 'jug' | 'whisk' | 'scoop' | 'kettle' | 'bottle' | 'shot' | 'spoon' | 'shaker' | 'vessel' | 'pitcher' | 'jar' | 'paddle' | 'disc' | 'tumbler';
+export type Item = 'portafilter' | 'jug' | 'whisk' | 'scoop' | 'kettle' | 'bottle' | 'shot' | 'spoon' | 'shaker' | 'vessel' | 'pitcher' | 'jar' | 'paddle' | 'disc' | 'tumbler';
 
 interface Frame {
   t: number;
@@ -35,7 +35,7 @@ export interface Pose {
 }
 
 /** Things held flat against an open palm. Everything else has a handle to close the hand around. */
-export const OPEN: ReadonlySet<Item | undefined> = new Set<Item>(['bag', 'shot', 'jar', 'tumbler', 'shaker', 'vessel']);
+export const OPEN: ReadonlySet<Item | undefined> = new Set<Item>(['shot', 'jar', 'tumbler', 'shaker', 'vessel']);
 
 /** Fixed places on the bar. */
 export const SPOT = {
@@ -104,7 +104,7 @@ function localPose(action: Action, rim: number, target: number): Pose {
     }
     case 'beans':
       return {
-        item: 'bag', look: [8.2, 5, -0.6], pour: [1, 2.1],
+        look: [8.2, 5, -0.6], pour: [1, 2.1],
         frames: [
           { t: 0, ...REST },
           { t: 0.8, right: [6.9, 5.3, 0.9], left: [8.6, 4.9, 0.4], x: 6.1, tilt: 0.3 },

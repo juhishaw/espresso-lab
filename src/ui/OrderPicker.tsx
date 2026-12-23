@@ -27,9 +27,9 @@ export function OrderPicker({ onClose }: { onClose: () => void }) {
   const send = (next: Order) => { ask(next); onClose(); };
 
   return (
-    <Modal label={t('changeOrder')} onClose={onClose} className="max-h-[min(44rem,calc(100dvh-1.5rem))] w-[min(32rem,calc(100vw-1.5rem))] rounded-md border border-edge bg-page p-0">
+    <Modal label={t('changeOrder')} onClose={onClose} className="max-h-[min(44rem,calc(100dvh-1.5rem))] w-[min(32rem,calc(100vw-1.5rem))] bg-page p-0">
       <div className="sticky top-0 z-10 flex items-center justify-between gap-3 bg-page px-5 pt-4 pb-2">
-        <h2 className="font-display text-2xl leading-tight">{t('askFor', { name })}</h2>
+        <h2 className="display text-3xl">{t('askFor', { name })}</h2>
         <button className="icon-button shrink-0" onClick={onClose} aria-label={t('close')}><Icon name="close" /></button>
       </div>
       <div className="space-y-4 px-5 pb-3">

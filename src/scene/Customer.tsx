@@ -1,13 +1,14 @@
 /** The guest: walks up, orders, wanders off while you work, then comes back to taste the drink. */
-import { useFrame, useThree } from '@react-three/fiber';
+import { useFrame } from '@react-three/fiber';
 import { useMemo, useRef, useState } from 'react';
 import { Quaternion, Vector3, type Group } from 'three';
 import { stage } from '../store/director';
 import { guestAt, isServed, useGuest } from '../store/useGuest';
 import { useBrew } from '../store/useBrew';
 import { useHost } from '../store/useHost';
+import { useShop } from '../store/useShop';
 import { useOrder } from '../store/useOrder';
-import { bubble, guest } from './guestSpot';
+import { guest } from './guestSpot';
 import { aimEyes, Arm, blink, clamp, damp, Head, moveArm, SHOULDER, Torso, type Mood } from './Person';
 import { useFigure } from './useFigure';
 
@@ -27,15 +28,15 @@ export function Customer({ calm }: { calm: boolean }) {
   const head = useRef<Group>(null);
   const eyes = useRef<Group>(null);
   const arms = { right: useRef<Group>(null), left: useRef<Group>(null) };
-  const { camera, size } = useThree();
   const mood = useMemo<Mood>(() => ({ value: 0 }), []);
   const m = useRef({ x: AWAY.x, z: AWAY.z, turn: STANCE, speed: 0, stride: 0, clock: 0, lid: 0, nextBlink: 1.5, since: 0, said: 0, hands: { right: new Vector3(-1.9, 0.5, 1), left: new Vector3(1.9, 0.5, 1) } }).current;
-  const v = useMemo(() => ({ shoulder: new Vector3(), hand: new Vector3(), facing: new Quaternion(), up: new Vector3(0, 1, 0), at: new Vector3() }), []);
+  const v = useMemo(() => ({ shoulder: new Vector3(), hand: new Vector3(), facing: new Quaternion(), up: new Vector3(0, 1, 0) }), []);
 
   useFrame((_, delta) => {
     if (!root.current || !body.current || !head.current) return;
     const dt = Math.min(delta, 0.05);
-    const away = useBrew.getState().active;
+    // Gives you a clear view of the barista while you dress them.
+    const away = useBrew.getState().active || useShop.getState().open;
     root.current.visible = !away;
     if (away) return;
     const order = useOrder.getState();
@@ -115,17 +116,6 @@ export function Customer({ calm }: { calm: boolean }) {
       body.current.localToWorld(v.hand);
       v.shoulder.set(s * SHOULDER.x, SHOULDER.y, SHOULDER.z).applyMatrix4(body.current.matrixWorld);
       moveArm(arms[side].current, v.shoulder, v.hand, { side, palm: near && walking < 0.5 && !(gesture && s < 0) ? 'down' : 'in', grip: false, wave: hello && s < 0, facing: v.facing, ease: calm ? 1 : 1 - Math.exp(-12 * dt) });
-    }
-
-    // Speech bubble: above the head, but always fully on screen.
-    if (bubble.el) {
-      if (bubble.from === 'barista') v.at.set(corner + 2.85, 9.7, -2.9).project(camera);
-      else v.at.set(m.x, 9.6 * person.size, m.z).project(camera);
-      const { offsetWidth: w, offsetHeight: h } = bubble.el;
-      const px = clamp((v.at.x * 0.5 + 0.5) * size.width - w * 0.35, 12, size.width - w - 12);
-      const py = clamp((0.5 - v.at.y * 0.5) * size.height - h - 10, size.height <= 640 && size.width < 1024 ? 12 : 64, size.height * 0.5);
-      bubble.el.style.transform = `translate(${px.toFixed(1)}px, ${py.toFixed(1)}px)`;
-      bubble.el.style.opacity = near || arriving ? '1' : '0';
     }
   });
 

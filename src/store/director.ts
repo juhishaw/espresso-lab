@@ -6,6 +6,7 @@
  * so the workflow runs the same when 3D is not available.
  */
 import { create } from 'zustand';
+import { pace } from './useRelax';
 
 /** Seconds each action takes. Infinity means "until told otherwise". */
 export const ACTIONS = {
@@ -60,7 +61,7 @@ export function perform(action: Action, onDone?: () => void, target = 0): void {
 
   let last = performance.now();
   const tick = (now: number) => {
-    stage.time += Math.min((now - last) / 1000, 0.1);
+    stage.time += Math.min((now - last) / 1000, 0.1) * pace();
     last = now;
     if (stage.time < ACTIONS[action]) {
       frame = requestAnimationFrame(tick);

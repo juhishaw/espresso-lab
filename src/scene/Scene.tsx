@@ -4,7 +4,6 @@ import { Canvas } from '@react-three/fiber';
 import { useState } from 'react';
 import { useLab } from '../store/useLab';
 import { useReducedMotion } from '../ui/useMedia';
-import { Barista } from './Barista';
 import { BarTools } from './BarTools';
 import { BrewBar } from './BrewBar';
 import { Cafe, MOODS } from './Cafe';
@@ -12,8 +11,12 @@ import { CameraRig } from './CameraRig';
 import { CupAndScale } from './CupAndScale';
 import { Customer } from './Customer';
 import { DrinkGlass } from './DrinkGlass';
+import { Decor } from './Decor';
+import { GiantBean } from './GiantBean';
 import { Machine } from './Machine';
+import { MiniBarista } from './MiniBarista';
 import { SPOT } from './poses';
+import { Props } from './Props';
 import { Steam } from './Steam';
 import { Stream } from './Stream';
 
@@ -42,7 +45,10 @@ export default function Scene({ onContextLost }: { onContextLost: () => void }) 
         onIncline={() => setQuality((q) => Math.min(1, q + 0.2))}
       />
       <Cafe theme={theme} />
-      <Barista calm={calm} />
+      <GiantBean calm={calm} />
+      <MiniBarista calm={calm} />
+      <Props calm={calm} />
+      <Decor />
       <Customer calm={calm} />
       <DrinkGlass />
       <BarTools />
@@ -51,8 +57,8 @@ export default function Scene({ onContextLost }: { onContextLost: () => void }) 
         <Machine />
         <CupAndScale calm={calm} />
         <Stream calm={calm} />
-      <Steam source="cup" position={[0, 3, 0.1]} size={[1.9, 2.7]} color={steam} calm={calm} />
-      <Steam source="idle" position={[-1.25, 7.2, -2]} size={[2.4, 2.6]} color={steam} calm={calm} />
+        <Steam source="cup" position={[0, 3, 0.1]} size={[1.9, 2.7]} color={steam} calm={calm} />
+        <Steam source="idle" position={[-1.25, 7.2, -2]} size={[2.4, 2.6]} color={steam} calm={calm} />
       </group>
       <Steam source="wand" position={[SPOT.wandTip[0], 2.9, SPOT.wandTip[2] + 0.2]} size={[1.5, 2.6]} color={steam} calm={calm} />
       <Steam source="drink" position={SPOT.drink} size={[1.7, 2.8]} color={steam} calm={calm} />

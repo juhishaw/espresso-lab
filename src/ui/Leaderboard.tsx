@@ -13,7 +13,7 @@ export function Leaderboard({ onClose }: { onClose: () => void }) {
   const busy = phase === 'brewing' || phase === 'draining';
 
   return (
-    <Modal label={t('bestShots')} onClose={onClose} className="w-[min(34rem,calc(100vw-1.5rem))] rounded-md border border-edge bg-page p-0">
+    <Modal label={t('bestShots')} onClose={onClose} className="w-[min(34rem,calc(100vw-1.5rem))] bg-page p-0">
       <div className="p-5 sm:p-7">
         <div className="mb-3 flex items-center justify-between">
           <h2 className="font-display text-3xl">{t('bestShots')}</h2>

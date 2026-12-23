@@ -23,7 +23,9 @@ import { EspressoPanel } from './panels/EspressoPanel';
 import { FlavourPanel } from './panels/FlavourPanel';
 import { MilkPanel } from './panels/MilkPanel';
 import { QuickBeans, QuickBuild, QuickDrink, QuickEspresso, QuickFlavour, QuickMilk } from './quick';
-import { StationRail } from './StationRail';
+import { OrderQuote, Ticket } from './Guest';
+import { Head } from './Head';
+import { sectionNo, StationRail } from './StationRail';
 
 const QUICK = { drink: QuickDrink, beans: QuickBeans, espresso: QuickEspresso, milk: QuickMilk, flavour: QuickFlavour, build: QuickBuild };
 const FULL = { drink: DrinkPanel, beans: BeansPanel, espresso: EspressoPanel, milk: MilkPanel, flavour: FlavourPanel, build: BuildPanel };
@@ -32,7 +34,7 @@ export function Dock() {
   const t = useT();
   const lang = useLab((s) => s.lang);
   const phase = useLab((s) => s.phase);
-  const { station, drink, built, lesson } = useOrder();
+  const { station, drink, built, lesson, prepped } = useOrder();
   const [why, setWhy] = useState(false);
   const [details, setDetails] = useState(false);
   const served = isServed({ station, drink, built });
@@ -40,32 +42,37 @@ export function Dock() {
 
   const Quick = QUICK[station];
   const Full = FULL[station];
-  const title = served ? t('servedTitle', { drink: DRINKS[drink].name[lang] }) : t(station === 'espresso' && phase !== 'idle' ? 'head_brewing' : `head_${station}`);
+  const title = served ? t('servedTitle', { drink: DRINKS[drink].name[lang] }) : t(station === 'espresso' && (phase !== 'idle' || prepped) ? 'head_brewing' : `head_${station}`);
   const { title: topic, body } = LESSONS[lesson];
+  const pulling = prepped || phase !== 'idle';
   return (
-    <section id="controls" tabIndex={-1} aria-labelledby="station-title" className="dock glass outline-none">
-      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
-        <h2 id="station-title" className="font-display text-[1.5rem] leading-tight">{title}</h2>
-        <StationRail />
-      </div>
-      <div className="flex flex-col gap-3 @3xl:grid @3xl:grid-cols-[minmax(0,1fr)_14rem] @3xl:items-end @3xl:gap-6">
-        <div className="min-w-0">
-          <div key={station} className="rise"><Quick /></div>
-          <div className="mt-1 flex items-center justify-between gap-3">
-            <button className="link min-w-0 text-left" aria-expanded={why} onClick={() => setWhy(!why)}>
-              <Icon name="info" size={17} />
-              <span className="truncate"><span className="sr-only">{t('learning')}: </span>{topic[lang]}</span>
-            </button>
-            <button className="link shrink-0" aria-haspopup="dialog" onClick={() => setDetails(true)}>{t('details')}</button>
-          </div>
-          {why && <p key={lesson} className="rise max-w-[65ch] leading-snug text-soft">{body[lang]}</p>}
+    <section id="controls" tabIndex={-1} aria-labelledby="station-title" className="panel outline-none">
+      {station === 'drink' ? (
+        <>
+          <div className="flex items-center gap-3"><span className="eyebrow">00</span><span className="h-px flex-1 bg-edge" /><StationRail /></div>
+          <OrderQuote />
+          <h2 id="station-title" className="sr-only">{title}</h2>
+        </>
+      ) : (
+        <Head no={sectionNo(station, drink, pulling)} title={title}><StationRail /></Head>
+      )}
+      {station !== 'drink' && !served && <Ticket />}
+      <div key={station} className="rise"><Quick /></div>
+      <div>
+        <div className="flex items-center justify-between gap-3">
+          <button className="link min-w-0 text-left" aria-expanded={why} onClick={() => setWhy(!why)}>
+            <Icon name="info" size={17} />
+            <span className="truncate"><span className="sr-only">{t('learning')}: </span>{topic[lang]}</span>
+          </button>
+          <button className="link shrink-0" aria-haspopup="dialog" onClick={() => setDetails(true)}>{t('details')}</button>
         </div>
-        <Moves served={served} />
+        {why && <p key={lesson} className="rise max-w-[65ch] leading-snug text-soft">{body[lang]}</p>}
       </div>
+      <Moves served={served} />
       {details && (
-        <Modal label={title} onClose={() => setDetails(false)} className="max-h-[min(46rem,calc(100dvh-1.5rem))] w-[min(27rem,calc(100vw-1.5rem))] rounded-md border border-edge bg-page p-0">
+        <Modal label={title} onClose={() => setDetails(false)} className="max-h-[min(46rem,calc(100dvh-1.5rem))] w-[min(27rem,calc(100vw-1.5rem))] bg-page p-0">
           <div className="sticky top-0 z-10 flex items-center justify-between gap-3 bg-page px-5 pt-4 pb-2">
-            <h2 className="font-display text-2xl leading-tight">{title}</h2>
+            <h2 className="display text-3xl">{title}</h2>
             <button className="icon-button shrink-0" onClick={() => setDetails(false)} aria-label={t('close')}><Icon name="close" /></button>
           </div>
           <div className="px-5 pt-1 pb-5"><Full /></div>
@@ -118,10 +125,10 @@ function Moves({ served }: { served: boolean }) {
   } else if (station === 'flavour' && !result) main = { label: 'needShot', run: () => goTo('espresso') };
 
   return (
-    <div className="moves flex gap-2 @3xl:static @3xl:m-0 @3xl:flex-col-reverse @3xl:bg-transparent @3xl:p-0">
+    <div className="moves flex gap-2">
       {/* aria-disabled instead of disabled, so keyboard focus survives the pause. */}
-      <button className="button-primary flex-1 px-3! @3xl:flex-none" aria-disabled={!main.run} onClick={main.run}>{t(main.label)}</button>
-      {other && <button className="button-quiet flex-1 px-3! @3xl:flex-none" onClick={other.run}>{t(other.label)}</button>}
+      <button className="button-primary flex-1 px-3!" aria-disabled={!main.run} onClick={main.run}>{t(main.label)}</button>
+      {other && <button className="button-quiet flex-1 px-3!" onClick={other.run}>{t(other.label)}</button>}
     </div>
   );
 }

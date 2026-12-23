@@ -5,6 +5,7 @@ import { useMemo, useRef, type ReactNode } from 'react';
 import { CatmullRomCurve3, Color, Object3D, Vector2, Vector3, type Group, type InstancedMesh, type Mesh, type MeshStandardMaterial } from 'three';
 import { BRAND } from '../brand';
 import { artPour } from '../latte/cupArt';
+import { BARREL } from './act';
 import { BEANS } from '../model/beans';
 import { DRINKS } from '../model/drinks';
 import { FLAVOUR_IDS, FLAVOURS } from '../model/flavours';
@@ -230,12 +231,6 @@ function Kettle() {
 
 /** Each item is drawn with its grip at the origin and its spout towards +x. */
 const ITEMS: Record<Exclude<Item, 'vessel' | 'portafilter'>, () => ReactNode> = {
-  bag: () => (
-    <group position={[0.35, 0, 0]}>
-      <RoundedBox args={[1.1, 1.7, 0.6]} radius={0.12} smoothness={3} castShadow><meshStandardMaterial color="#3a3733" roughness={0.85} /></RoundedBox>
-      <mesh position={[0, -0.05, 0.305]}><planeGeometry args={[0.7, 0.8]} /><meshStandardMaterial color="#e6e0d5" roughness={0.9} /></mesh>
-    </group>
-  ),
   jug: () => <group position={[0.8, -0.75, 0]}><Jug /></group>,
   pitcher: () => <group position={[0.85, -0.75, 0]}><Pitcher /></group>,
   whisk: () => (
@@ -356,23 +351,25 @@ function Held() {
 const STREAM = { water: '#cfdadd', tonic: '#cfdadd', milk: '#f5ecdc', art: '#f9f1e4', espresso: '#43200f', foam: '#f9f1e4' } as const;
 
 const FALLING = 26;
-/** Beans tumbling from the bag into the hopper. */
+/** Beans hopping out of the barrel and into the hopper. */
 function FallingBeans() {
   const bean = useLab((s) => s.recipe.bean);
   const mesh = useRef<InstancedMesh>(null);
   const dummy = useMemo(() => new Object3D(), []);
   useFrame(() => {
     if (!mesh.current) return;
-    const on = stage.action === 'beans' && stage.time > 1 && stage.time < 2.4;
+    const on = stage.action === 'beans' && stage.time > 1;
     mesh.current.visible = on;
     if (!on) return;
     for (let i = 0; i < FALLING; i++) {
       const born = 1 + (i / FALLING) * 1.05;
       const age = stage.time - born;
       const wander = Math.sin(i * 12.9) * 0.3;
-      dummy.position.set(SPOT.grinder[0] - 0.35 + age * 0.9 + wander * 0.5, 6.1 - 12 * age * age, hands.right[2] + (SPOT.grinder[2] - hands.right[2]) * Math.min(1, age * 3) + Math.cos(i * 7.7) * 0.2);
+      const k = Math.min(1, Math.max(0, age / 0.75));
+      // A high arc from the barrel into the hopper.
+      dummy.position.set(BARREL.stop + (SPOT.grinder[0] - BARREL.stop) * k + wander * 0.6, 1.9 + 3.5 * k + 9 * k * (1 - k), BARREL.z + (SPOT.grinder[2] - BARREL.z) * k + Math.cos(i * 7.7) * 0.2);
       dummy.rotation.set(age * 9 + i, i, age * 7);
-      dummy.scale.set(0.11, 0.07, 0.08).multiplyScalar(age > 0 && dummy.position.y > 4.7 ? 1 : 0);
+      dummy.scale.set(0.11, 0.07, 0.08).multiplyScalar(age > 0 && k < 1 ? 1.25 : 0);
       dummy.updateMatrix();
       mesh.current.setMatrixAt(i, dummy.matrix);
     }

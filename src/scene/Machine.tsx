@@ -2,6 +2,7 @@
 import { RoundedBox } from '@react-three/drei';
 import { useFrame } from '@react-three/fiber';
 import { useMemo, useRef } from 'react';
+import { useColour } from '../store/useShop';
 import { CatmullRomCurve3, Vector2, Vector3, type Group, type Mesh } from 'three';
 import { BRAND } from '../brand';
 import { stage } from '../store/director';
@@ -241,6 +242,7 @@ function SteamWand() {
 
 /** Warm cups stacked on top. */
 function CupRail() {
+  const colour = useColour('cups');
   const profile = useMemo(
     () => [[0.001, 0], [0.2, 0], [0.24, 0.05], [0.37, 0.42], [0.34, 0.42], [0.2, 0.08], [0.001, 0.07]].map(([x, y]) => new Vector2(x, y)),
     [],
@@ -255,7 +257,7 @@ function CupRail() {
       {cups.map((p, i) => (
         <mesh key={i} position={p} castShadow>
           <latheGeometry args={[profile, 36]} />
-          <meshPhysicalMaterial color="#efe4d2" roughness={0.35} clearcoat={0.6} side={2} />
+          <meshPhysicalMaterial color={colour} roughness={0.35} clearcoat={0.6} side={2} />
         </mesh>
       ))}
       {[0.32].map((h) => (

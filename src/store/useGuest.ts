@@ -18,12 +18,14 @@ interface GuestState {
   /** Change what they came in for. */
   ask: (order: Order) => void;
   taste: (cup: Served) => void;
+  /** Pay from the tip jar. False if there is not enough in it. */
+  spend: (rupees: number) => boolean;
   next: () => void;
 }
 
 export const useGuest = create<GuestState>()(
   persist(
-    (set) => ({
+    (set, get) => ({
       visit: 0,
       order: makeOrder(Math.random),
       reaction: null,
@@ -36,6 +38,12 @@ export const useGuest = create<GuestState>()(
           const reaction = react(s.order, cup);
           return { reaction, tips: s.tips + reaction.tip };
         }),
+      spend: (rupees) => {
+        const { tips } = get();
+        if (tips < rupees) return false;
+        set({ tips: tips - rupees });
+        return true;
+      },
       next: () => set((s) => ({ visit: s.visit + 1, order: makeOrder(Math.random, s.order.drink), reaction: null, talk: 0 })),
     }),
     {

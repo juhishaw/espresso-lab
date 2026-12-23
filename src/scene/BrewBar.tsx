@@ -1,5 +1,5 @@
 /**
- * The brew bar: a hand grinder, four brewers and the cup. Nothing here keeps its own state.
+ * The brew bar: a hand grinder, seven brewers and the cup. Nothing here keeps its own state.
  * Each part asks `progress('pour')`, `progress('steep')` and so on, and draws itself to match.
  */
 import { RoundedBox } from '@react-three/drei';
@@ -35,17 +35,17 @@ export function BrewBar({ steam, calm }: { steam: string; calm: boolean }) {
   const active = useBrew((s) => s.active);
   const method = useBrew((s) => s.method);
   if (!active) return null;
-  const Pot = { filter: FilterPot, moka: MokaPot, press: PressPot, chemex: ChemexPot }[method];
+  const Pot = { filter: FilterPot, moka: MokaPot, press: PressPot, chemex: ChemexPot, v60: V60Pot, aeropress: AeroPot, coldbrew: ColdPot }[method];
   return (
     <group position-x={CORNER.brew}>
       <mesh position={[2.7, 0.012, 1.1]} receiveShadow><cylinderGeometry args={[1.35, 1.35, 0.05, 56]} /><meshStandardMaterial color="#8a5a36" roughness={0.7} /></mesh>
       <Mill />
       <Carried key={method} method={method}><Pot /><Spices method={method} /></Carried>
       {method === 'moka' && <Stove />}
-      {method === 'filter' ? <Davara /> : <Mug />}
+      {method === 'filter' ? <Davara /> : method === 'coldbrew' ? <IcedGlass /> : <Mug />}
       <BrewStream method={method} />
-      <Wisp at={() => (past('pour') || acting('pour') ? 0.45 : 0)} position={[BENCH.pot[0], POTS[method].rim + POTS[method].up + 1.1, BENCH.pot[2]]} size={[1.8, 2.8]} color={steam} calm={calm} />
-      <Wisp at={() => (useBrew.getState().result ? 0.6 : 0)} position={[BENCH.cup[0], CUP_RIM(method) + 1.2, BENCH.cup[2]]} size={[1.6, 2.6]} color={steam} calm={calm} />
+      <Wisp at={() => (method !== 'coldbrew' && (past('pour') || acting('pour')) ? 0.45 : 0)} position={[BENCH.pot[0], POTS[method].rim + POTS[method].up + 1.1, BENCH.pot[2]]} size={[1.8, 2.8]} color={steam} calm={calm} />
+      <Wisp at={() => (method !== 'coldbrew' && useBrew.getState().result ? 0.6 : 0)} position={[BENCH.cup[0], CUP_RIM(method) + 1.2, BENCH.cup[2]]} size={[1.6, 2.6]} color={steam} calm={calm} />
     </group>
   );
 }
@@ -195,7 +195,7 @@ function PressPot() {
     const on = past('stir') || s.step >= METHODS.press.steps.length;
     plunger.current.visible = on;
     const share = smoothstep(0.17, 0.87, progress('press'));
-    plunger.current.position.y = PLUNGE.up + (PLUNGE.down - PLUNGE.up) * share;
+    plunger.current.position.y = PLUNGE.press.up + (PLUNGE.press.down - PLUNGE.press.up) * share;
   });
   const glass = useMemo(() => v2([[0.001, 0.1], [0.68, 0.1], [0.74, 0.16], [0.74, 2.5]]), []);
   return (
@@ -211,8 +211,8 @@ function PressPot() {
       <Handle x={-0.8} y={1.3} size={0.62} />
       <group ref={plunger} visible={false}>
         <mesh castShadow><cylinderGeometry args={[0.7, 0.7, 0.07, 44]} /><Steel /></mesh>
-        <mesh position-y={PLUNGE.rod / 2}><cylinderGeometry args={[0.035, 0.035, PLUNGE.rod, 12]} /><Steel /></mesh>
-        <mesh position-y={PLUNGE.rod} castShadow><sphereGeometry args={[0.17, 24, 18]} /><Black /></mesh>
+        <mesh position-y={PLUNGE.press.rod / 2}><cylinderGeometry args={[0.035, 0.035, PLUNGE.press.rod, 12]} /><Steel /></mesh>
+        <mesh position-y={PLUNGE.press.rod} castShadow><sphereGeometry args={[0.17, 24, 18]} /><Black /></mesh>
         <PressLid plunger={plunger} />
       </group>
     </group>
@@ -227,16 +227,19 @@ function PressLid({ plunger }: { plunger: RefObject<Group | null> }) {
   return <mesh ref={lid} castShadow><cylinderGeometry args={[0.3, 0.8, 0.2, 48]} /><Steel /></mesh>;
 }
 
+/** Water poured so far, as a share of the whole recipe, for the two paper cones. */
+const water = (bloom: number, total: number) => (progress('bloom') * bloom + Math.max(0, progress('pour') * total - (past('bloom') ? bloom : 0))) / total;
+/** What has made it through the paper. */
+const through = () => (past('drain') ? 1 : clamp(0.05 * progress('rest') + 0.5 * Math.max(0, progress('pour') - 0.2) + 0.55 * progress('drain'), 0, 1));
+/** The paper or filter leaves with the grounds before the coffee is poured. */
+const filtering = () => !acting('serve') && !past('serve');
+/** Height of the slurry in a cone, over the dry bed. */
+const slurry = (share: number) => (share > 0 ? 0.62 + 0.55 * clamp(share * 2.4, 0, 1) * (1 - 0.95 * progress('drain')) * (past('drain') ? 0 : 1) : 0);
+
 /** Chemex: coffee drains from the paper above into the glass below. */
 function ChemexPot() {
-  const water = () => (progress('bloom') * 60 + Math.max(0, progress('pour') * 500 - (past('bloom') ? 60 : 0))) / 500;
-  /** What has made it through the paper. */
-  const through = () => {
-    if (past('drain')) return 1;
-    return clamp(0.05 * progress('rest') + 0.5 * Math.max(0, progress('pour') - 0.2) + 0.55 * progress('drain'), 0, 1);
-  };
   const paper = useRef<Group>(null);
-  useFrame(() => { if (paper.current) paper.current.visible = progress('rinse') > 0 && !acting('serve') && !past('serve'); });
+  useFrame(() => { if (paper.current) paper.current.visible = progress('rinse') > 0 && filtering(); });
   const glass = useMemo(() => v2([[0.001, 0.05], [0.86, 0.05], [0.98, 0.16], [0.95, 0.6], [0.36, 1.62], [0.32, 1.8], [0.4, 2], [1.02, 3.15]]), []);
   const sheet = useMemo(() => v2([[0.03, 1.72], [0.98, 3.24]]), []);
   return (
@@ -246,7 +249,7 @@ function ChemexPot() {
       <group ref={paper} visible={false}>
         <mesh castShadow><latheGeometry args={[sheet, 40]} /><meshStandardMaterial color="#f7f1e6" roughness={0.95} side={2} transparent opacity={0.82} /></mesh>
         <Cone height={() => added() * 0.62} colour={GROUNDS} rough={1} />
-        <Cone height={() => (water() > 0 ? 0.62 + 0.55 * clamp(water() * 2.4, 0, 1) * (1 - 0.95 * progress('drain')) * (past('drain') ? 0 : 1) : 0)} colour="#5b351d" rough={0.35} />
+        <Cone height={() => slurry(water(60, 500))} colour="#5b351d" rough={0.35} />
       </group>
       <mesh position-y={1.76} castShadow><cylinderGeometry args={[0.5, 0.5, 0.56, 40]} /><meshStandardMaterial color="#b9793f" roughness={0.6} /></mesh>
       <mesh position={[0, 1.76, 0.52]}><sphereGeometry args={[0.1, 18, 14]} /><meshStandardMaterial color="#8a5a36" roughness={0.7} /></mesh>
@@ -254,16 +257,127 @@ function ChemexPot() {
   );
 }
 /** Fills a paper cone from its point upwards. */
-function Cone({ height, colour, rough }: { height: () => number; colour: string; rough: number }) {
+function Cone({ height, colour, rough, base = 1.78 }: { base?: number; height: () => number; colour: string; rough: number }) {
   const mesh = useRef<Mesh>(null);
   useFrame(() => {
     if (!mesh.current) return;
     const h = height();
     mesh.current.visible = h > 0.02;
     mesh.current.scale.setScalar(Math.max(h, 0.01));
-    mesh.current.position.y = 1.78 + h / 2;
+    mesh.current.position.y = base + h / 2;
   });
   return <mesh ref={mesh} visible={false}><cylinderGeometry args={[0.6, 0.03, 1, 40]} /><meshStandardMaterial color={colour} roughness={rough} /></mesh>;
+}
+
+/** The glass jug that the V60 and the AeroPress stand on. */
+function Server({ level }: { level: () => number }) {
+  const glass = useMemo(() => v2([[0.001, 0.05], [0.7, 0.05], [0.8, 0.14], [0.82, 0.8], [0.7, 1.2], [0.74, 1.32]]), []);
+  return (
+    <>
+      <Fill from={0.08} top={0.76} bottom={0.74} height={() => level() * 0.78 * (1 - poured('serve'))} colour="#4a1f0d" />
+      <mesh renderOrder={3}><latheGeometry args={[glass, 56]} /><Clear /></mesh>
+      <mesh position-y={1.22} castShadow><cylinderGeometry args={[0.74, 0.74, 0.12, 48, 1, true]} /><meshStandardMaterial color="#b9793f" roughness={0.6} side={2} /></mesh>
+    </>
+  );
+}
+
+/** V60: a ribbed cone on a jug. A slice is left out of the ceramic so you can see the bed. */
+function V60Pot() {
+  const cone = useRef<Group>(null);
+  const paper = useRef<Mesh>(null);
+  useFrame(() => {
+    if (cone.current) cone.current.visible = filtering();
+    if (paper.current) paper.current.visible = progress('rinse') > 0;
+  });
+  const wall = useMemo(() => v2([[0.16, 1.42], [0.2, 1.42], [1.08, 2.85], [1.02, 2.87], [0.14, 1.5]]), []);
+  const sheet = useMemo(() => v2([[0.03, 1.46], [0.98, 2.94]]), []);
+  const glaze = <meshPhysicalMaterial color="#f5ece0" roughness={0.25} clearcoat={0.8} side={2} />;
+  return (
+    <group>
+      <Server level={through} />
+      <group ref={cone}>
+        <mesh castShadow><latheGeometry args={[wall, 56, ...CUT]} />{glaze}</mesh>
+        <mesh position-y={1.37} castShadow><cylinderGeometry args={[0.92, 0.92, 0.08, 52]} />{glaze}</mesh>
+        <mesh position={[-1.02, 2.1, 0]} rotation-z={Math.PI / 2} castShadow><torusGeometry args={[0.3, 0.075, 12, 28, Math.PI]} />{glaze}</mesh>
+        <mesh ref={paper} visible={false}><latheGeometry args={[sheet, 40]} /><meshStandardMaterial color="#fbf6ec" roughness={0.95} side={2} transparent opacity={0.72} /></mesh>
+        <Cone base={1.5} height={() => added() * 0.62} colour={GROUNDS} rough={1} />
+        <Cone base={1.5} height={() => slurry(water(45, 320))} colour="#5b351d" rough={0.35} />
+      </group>
+    </group>
+  );
+}
+
+/** AeroPress: he stands on the plunger, and air pushes the coffee through into the jug. */
+function AeroPot() {
+  const tube = useRef<Group>(null);
+  const plunger = useRef<Group>(null);
+  const { up, down, rod } = PLUNGE.aeropress;
+  const pushed = () => smoothstep(0.17, 0.87, progress('press'));
+  const seal = () => up + (down - up) * pushed();
+  useFrame(() => {
+    if (tube.current) tube.current.visible = filtering();
+    if (!plunger.current) return;
+    plunger.current.visible = past('stir');
+    plunger.current.position.y = seal();
+  });
+  const smoke = <meshPhysicalMaterial color="#8d7f74" roughness={0.12} transparent opacity={0.34} side={2} />;
+  return (
+    <group>
+      <Server level={pushed} />
+      <group ref={tube}>
+        <mesh position-y={2.25} renderOrder={4}><cylinderGeometry args={[0.5, 0.5, 1.6, 48, 1, true]} />{smoke}</mesh>
+        {[1.42, 3.03].map((y) => <mesh key={y} position-y={y} castShadow><cylinderGeometry args={[y < 2 ? 0.88 : 0.68, y < 2 ? 0.88 : 0.68, 0.09, 6]} /><meshStandardMaterial color="#57483d" roughness={0.5} /></mesh>)}
+        <Fill from={1.48} top={0.465} height={() => added() * 0.24} colour={GROUNDS} rough={1} />
+        <Fill from={1.7} top={0.465} height={() => Math.max(0, Math.min(progress('pour') * 0.98, past('stir') ? seal() - 1.72 : 2) * (1 - 0.98 * pushed()))} colour="#8a5b35" to={COFFEE} mix={() => 0.3 + progress('steep')} />
+        <group ref={plunger} visible={false}>
+          <mesh castShadow><cylinderGeometry args={[0.47, 0.47, 0.2, 40]} /><Black /></mesh>
+          <mesh position-y={rod / 2}><cylinderGeometry args={[0.4, 0.4, rod, 40, 1, true]} />{smoke}</mesh>
+          <mesh position-y={rod} castShadow><cylinderGeometry args={[0.6, 0.6, 0.12, 44]} /><meshStandardMaterial color="#57483d" roughness={0.5} /></mesh>
+        </group>
+      </group>
+    </group>
+  );
+}
+
+/** Cold brew: a jug with a mesh basket. It darkens through the night while the moon goes by. */
+function ColdPot() {
+  const moon = useRef<Group>(null);
+  const glass = useMemo(() => v2([[0.001, 0.05], [0.72, 0.05], [0.8, 0.14], [0.8, 2.3], [0.74, 2.6], [0.8, 2.75]]), []);
+  const deep = () => clamp(progress('steep'), 0, 1);
+  useFrame(() => {
+    if (!moon.current) return;
+    const k = deep();
+    moon.current.visible = acting('wait');
+    moon.current.position.set(-2.2 + 4.4 * k, 3.3 + Math.sin(Math.PI * k) * 1.1, -1);
+  });
+  return (
+    <group>
+      <Fill from={0.1} top={0.75} bottom={0.74} height={() => progress('pour') * 2.05 * (1 - 0.72 * poured('serve'))} colour="#c08e58" to="#2e1207" mix={() => 0.1 + deep()} rough={0.1} />
+      <mesh position-y={1.55}><cylinderGeometry args={[0.38, 0.38, 2.1, 36, 26, true]} /><meshStandardMaterial color="#cbb089" metalness={0.6} roughness={0.35} wireframe /></mesh>
+      <Fill from={0.52} top={0.36} height={() => added() * 1.35} colour={GROUNDS} rough={1} />
+      <mesh renderOrder={3}><latheGeometry args={[glass, 56]} /><Clear /></mesh>
+      <mesh position={[0.86, 2.66, 0]} rotation-z={-0.8}><coneGeometry args={[0.14, 0.32, 18]} /><Clear /></mesh>
+      <Handle x={-0.78} y={1.5} size={0.6} />
+      <group ref={moon} visible={false}>
+        <mesh><sphereGeometry args={[0.42, 32, 24]} /><meshStandardMaterial color="#f0c36a" emissive="#e8a53c" emissiveIntensity={0.6} roughness={0.9} /></mesh>
+      </group>
+    </group>
+  );
+}
+
+/** A tall glass with ice, for cold brew. */
+function IcedGlass() {
+  const wall = useMemo(() => v2([[0.001, 0.05], [0.44, 0.05], [0.48, 0.1], [0.58, 1.6]]), []);
+  return (
+    <group position={BENCH.cup}>
+      <Fill from={0.1} top={0.53} bottom={0.46} height={() => poured('serve') * 1.2} colour="#3a170a" rough={0.1} />
+      {([[-0.16, 0.32, 0.1, 0.4], [0.18, 0.62, -0.06, 1.1], [-0.1, 0.95, -0.12, 0.2], [0.14, 1.25, 0.12, 0.8]] as const).map(([x, y, z, a]) => (
+        <RoundedBox key={y} args={[0.38, 0.38, 0.38]} radius={0.06} position={[x, y, z]} rotation={[a * 0.4, a, 0.2]}><meshPhysicalMaterial color="#f3fbff" roughness={0.08} transparent opacity={0.55} /></RoundedBox>
+      ))}
+      <Garnish y={1.46} />
+      <mesh renderOrder={3}><latheGeometry args={[wall, 48]} /><Clear /></mesh>
+    </group>
+  );
 }
 
 /** A slice is left out of the metal pots so you can see what goes on inside. */
@@ -359,9 +473,14 @@ const REST_Y: Record<MethodId, () => number> = {
   moka: () => 1.08,
   filter: () => 1.9,
   chemex: () => 2.46,
+  v60: () => 2.18,
+  aeropress: () => 1.74 + (past('pour') || acting('pour') ? clamp(progress('pour'), 0, 1) * 0.9 : 0) * (1 - smoothstep(0.17, 0.87, progress('press'))),
+  coldbrew: () => 0.45 + clamp(progress('pour'), 0, 1.2) * 1.75 * (1 - 0.72 * poured('serve')),
   // They float, then the plunger takes them down with it.
-  press: () => Math.min(0.36 + progress('pour') * 1.55, PLUNGE.up - 0.12 - (PLUNGE.up - PLUNGE.down) * smoothstep(0.17, 0.87, progress('press'))),
+  press: () => Math.min(0.36 + progress('pour') * 1.55, PLUNGE.press.up - 0.12 - (PLUNGE.press.up - PLUNGE.press.down) * smoothstep(0.17, 0.87, progress('press'))),
 };
+/** Brewed through paper, which goes in the bin with whatever is in it. */
+const PAPER = { chemex: 1, v60: 1, aeropress: 1 };
 function Spices({ method }: { method: MethodId }) {
   const spices = useBrew((s) => s.spices);
   const root = useRef<Group>(null);
@@ -369,7 +488,7 @@ function Spices({ method }: { method: MethodId }) {
     if (!root.current) return;
     const falling = acting('spice') ? spices.length - 1 : -1;
     // Paper and the top cup leave with whatever is in them.
-    root.current.visible = !((method === 'chemex' && (acting('serve') || past('serve'))) || (method === 'filter' && (acting('serve') || past('decoction'))));
+    root.current.visible = !((method in PAPER && !filtering()) || (method === 'filter' && (acting('serve') || past('decoction'))));
     root.current.children.forEach((g, i) => {
       const rest = REST_Y[method]() + 0.05;
       const t = live.time - DROP;
@@ -502,7 +621,7 @@ function BrewStream({ method }: { method: MethodId }) {
     const [dx, dy] = turn(lip, hands.tilt);
     const from = hands.right[1] + dy;
     const cup = act === 'serve' || act === 'milk' || act === 'pull';
-    const to = Math.min(from - 0.1, cup ? 0.45 : pot.up + { filter: 1.8, moka: 0.5, press: 0.3 + clamp(progress('pour'), 0, 1.2) * 1.5, chemex: 2.4 }[method]);
+    const to = Math.min(from - 0.1, cup ? (method === 'coldbrew' ? 0.7 : 0.45) : pot.up + { filter: 1.8, moka: 0.5, press: 0.3 + clamp(progress('pour'), 0, 1.2) * 1.5, chemex: 2.4, v60: 2.1, aeropress: 1.7 + clamp(progress('pour'), 0, 1.2) * 0.95, coldbrew: 0.3 + clamp(progress('pour'), 0, 1.2) * 2 }[method]);
     mesh.current.position.set(hands.right[0] - CORNER.brew + dx, (from + to) / 2, hands.right[2]);
     const wide = act === 'add' ? 0.13 : (act === 'pull' ? 0.08 : 0.055) * (1 + Math.sin(clock.elapsedTime * 30) * 0.06);
     mesh.current.scale.set(wide, from - to, wide);

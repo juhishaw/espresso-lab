@@ -3,8 +3,10 @@
  * UI colours and fonts are CSS variables at the top of `src/index.css`.
  */
 export const BRAND = {
-  /** Two lines of the wordmark in the header. */
-  name: { en: 'The Espresso Lab', hi: 'एस्प्रेसो लैब' },
+  /** In the header, set in capitals. */
+  name: { en: 'Espresso Lab', hi: 'एस्प्रेसो लैब' },
+  /** The home headline, in two lines. */
+  headline: { en: ['Small barista.', 'Serious coffee.'], hi: ['छोटा बरिस्ता।', 'ज़बरदस्त कॉफ़ी।'] },
   /** Engraved on the 3D machine. Keep it short; Latin script reads best. */
   machinePlate: 'ESPRESSO LAB',
   /** Prefix for everything saved in localStorage. */

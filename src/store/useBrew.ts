@@ -6,6 +6,7 @@ import { clamp } from '../model/extraction';
 import { CORNER, perform, stage } from './director';
 import { useHost } from './useHost';
 import { useLab } from './useLab';
+import { pace } from './useRelax';
 
 interface BrewState {
   /** At the brew bar rather than the espresso bar. */
@@ -60,7 +61,7 @@ function loop(tick: (dt: number) => boolean): void {
   cancelAnimationFrame(frame);
   let last = performance.now();
   const next = (now: number) => {
-    const dt = Math.min((now - last) / 1000, 0.1);
+    const dt = Math.min((now - last) / 1000, 0.1) * pace();
     last = now;
     if (tick(dt)) frame = requestAnimationFrame(next);
   };

@@ -91,7 +91,7 @@ export const useLab = create<LabState>()(
       previousHistory: [],
       result: null,
       leaderboard: [],
-      theme: 'dark',
+      theme: 'light',
       lang: 'en',
       sound: false,
       latteOpen: false,
@@ -140,7 +140,7 @@ export const useLab = create<LabState>()(
           leaderboard: Array.isArray(s.leaderboard)
             ? s.leaderboard.slice(0, LEADERBOARD_SIZE).map((shot) => ({ ...shot, recipe: sanitiseRecipe(shot.recipe) }))
             : [],
-          theme: s.theme === 'light' ? 'light' : 'dark',
+          theme: s.theme === 'dark' ? 'dark' : 'light',
           lang: s.lang === 'hi' ? 'hi' : 'en',
         };
       },

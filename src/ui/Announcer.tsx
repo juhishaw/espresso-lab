@@ -5,6 +5,7 @@ import { orderLine } from '../model/customers';
 import { guestAt, useGuest } from '../store/useGuest';
 import { METHODS } from '../model/brew';
 import { stepNow, useBrew } from '../store/useBrew';
+import { useRelax } from '../store/useRelax';
 import { useOrder } from '../store/useOrder';
 import { useHost } from '../store/useHost';
 import { useHello } from './Intro';
@@ -23,6 +24,7 @@ export function Announcer() {
 
   const { visit, order, reaction } = useGuest();
   const brew = useBrew();
+  const relaxed = useRelax((s) => s.on);
   const hello = useHello();
   const arriving = useHost((s) => s.stage !== 'in');
   let message = '';
@@ -30,15 +32,15 @@ export function Announcer() {
   else if (brew.active) {
     const step = stepNow(brew);
     if (step) message = `${step.name[lang]}. ${step.why[lang]}`;
-    else if (brew.result) message = `${t('servedTitle', { drink: METHODS[brew.method].name[lang] })} ${t('score')} ${brew.result.score}. ${(brew.result.tip ?? METHODS[brew.method].tastes)[lang]}`;
+    else if (brew.result) message = relaxed ? `${t('servedTitle', { drink: METHODS[brew.method].name[lang] })} ${METHODS[brew.method].tastes[lang]}` : `${t('servedTitle', { drink: METHODS[brew.method].name[lang] })} ${t('score')} ${brew.result.score}. ${(brew.result.tip ?? METHODS[brew.method].tastes)[lang]}`;
   } else if (station === 'build' || station === 'flavour') {
-    if (served && result && reaction) message = `${t('a11yServed', { drink: DRINKS[drink].name[lang], score: scoreDrink(result.score, milkResult?.score ?? null) })} ${guestAt(visit).name[lang]}: ${reaction.line[lang]} ${t('hearts', { n: reaction.hearts })}`;
+    if (served && result && reaction) message = relaxed ? `${t('servedTitle', { drink: DRINKS[drink].name[lang] })} ${guestAt(visit).name[lang]}: ${t('relaxThanks')}` : `${t('a11yServed', { drink: DRINKS[drink].name[lang], score: scoreDrink(result.score, milkResult?.score ?? null) })} ${guestAt(visit).name[lang]}: ${reaction.line[lang]} ${t('hearts', { n: reaction.hearts })}`;
   } else if (station === 'drink') {
     message = `${guestAt(visit).name[lang]}: ${orderLine(order)[lang]}`;
   } else if (station === 'milk') {
-    if (milkResult) message = t('a11yMilk', { tip: t(`milk_${milkResult.tip}`) });
+    if (milkResult) message = relaxed ? t('enjoy') : t('a11yMilk', { tip: t(`milk_${milkResult.tip}`) });
   } else if (phase === 'done' && result) {
-    message = t('a11yDone', {
+    message = relaxed ? t('enjoy') : t('a11yDone', {
       verdict: t(result.godShot ? 'godShot' : result.verdict),
       time: result.time,
       grams: result.yield,

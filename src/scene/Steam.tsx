@@ -53,7 +53,7 @@ const steamMaterial = () =>
   new ShaderMaterial({ vertexShader, fragmentShader, transparent: true, depthWrite: false, uniforms: { uTime: { value: 0 }, uStrength: { value: 0 }, uColor: { value: new Color() } } });
 
 /** The same steam, for anywhere: `at` says how much there should be right now. */
-export function Wisp({ at, position, size, color, calm }: Omit<SteamProps, 'source'> & { at: () => number }) {
+export function Wisp({ at, position, size, color, calm, flat }: Omit<SteamProps, 'source'> & { at: () => number; /** Its parent already faces the camera. */ flat?: boolean }) {
   const mesh = useRef<Mesh>(null);
   const material = useMemo(steamMaterial, []);
   useFrame(({ camera }, dt) => {
@@ -62,7 +62,7 @@ export function Wisp({ at, position, size, color, calm }: Omit<SteamProps, 'sour
     uStrength.value += (at() - uStrength.value) * Math.min(1, dt * 2);
     uTime.value += dt * (calm ? 0.12 : 0.6);
     uColor.value.set(color);
-    mesh.current.rotation.y = Math.atan2(camera.position.x - (mesh.current.parent?.position.x ?? 0) - position[0], camera.position.z - position[2]);
+    if (!flat) mesh.current.rotation.y = Math.atan2(camera.position.x - (mesh.current.parent?.position.x ?? 0) - position[0], camera.position.z - position[2]);
   });
   return <mesh ref={mesh} position={position} material={material} renderOrder={5}><planeGeometry args={size} /></mesh>;
 }

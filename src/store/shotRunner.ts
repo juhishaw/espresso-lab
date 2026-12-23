@@ -10,6 +10,7 @@ import { createShot, shouldStop, stepShot, stopShot, type Recipe, type ShotState
 import { judgeShot } from '../model/scoring';
 import { perform } from './director';
 import { useLab } from './useLab';
+import { useRelax } from './useRelax';
 import { useOrder } from './useOrder';
 
 const STEP = 1 / 60;
@@ -25,7 +26,9 @@ export const live: { shot: ShotState; godShots: number } = {
 let frame = 0;
 
 export function startShot(): void {
-  const { recipe, autoStop, beginShot } = useLab.getState();
+  const { recipe, beginShot } = useLab.getState();
+  // Nothing to get wrong in relax mode: it stops by itself at the right weight.
+  const autoStop = useLab.getState().autoStop || useRelax.getState().on;
   cancelAnimationFrame(frame);
   live.shot = createShot();
   beginShot();

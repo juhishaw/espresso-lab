@@ -85,22 +85,26 @@ export function RecipeSlider({ name, unit, spokenUnit, digits = 0, ends }: { nam
   const busy = useAction((s) => s.action !== 'idle');
   const { min, max, step } = RECIPE_LIMITS[name];
   // Offset by half a thumb so the fill always ends under the thumb's centre.
+  // In the roaster's range for this bean, or the usual one for the bar.
+  const { start } = BEANS[useLab((s) => s.recipe.bean)];
+  const ideal = name === 'grind' ? Math.abs(value - start.grind) <= 12 : name === 'temperature' ? Math.abs(value - start.temperature) <= 1 : name === 'dose' ? Math.abs(value - 18) <= 0.5 : Math.abs(value - 9) <= 0.5;
   const share = (value - min) / (max - min);
   const fill = `calc(${share * 100}% + ${(0.5 - share) * 18}px)`;
 
   return (
     <div>
       <div className="flex items-baseline justify-between">
-        <label htmlFor={id}>{t(name)}</label>
-        <output htmlFor={id} className="steady text-lg font-semibold">
-          {value.toFixed(digits)} <span className="text-sm font-normal text-soft">{unit}</span>
+        <label htmlFor={id} className="eyebrow text-soft">{t(name)}</label>
+        <output htmlFor={id} className="display steady text-3xl whitespace-nowrap lg:text-4xl">
+          {value.toFixed(digits)} <span className="font-body text-sm tracking-normal text-soft">{unit}</span>
         </output>
       </div>
       <input
         id={id}
         type="range"
         disabled={busy}
-        className="slider -mt-1"
+        data-ideal={ideal}
+        className="slider"
         min={min}
         max={max}
         step={step}
@@ -138,7 +142,7 @@ export function ShotReport() {
   return (
     <div>
       <div className="flex items-end justify-between gap-3">
-        <h3 className="font-display text-2xl leading-tight">
+        <h3 className="display text-3xl">
           {t(result.verdict)}
           {result.godShot && <span className="mt-1 block w-fit border border-accent px-2 py-0.5 font-body text-sm font-semibold text-accent">{t('godShot')}</span>}
         </h3>

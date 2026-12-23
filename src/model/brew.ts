@@ -10,10 +10,10 @@ import { b, type Bilingual } from '../i18n/bilingual';
 import type { BeanId } from './beans';
 import { clamp } from './extraction';
 
-export type MethodId = 'filter' | 'moka' | 'press' | 'chemex';
+export type MethodId = 'filter' | 'moka' | 'press' | 'chemex' | 'v60' | 'aeropress' | 'coldbrew';
 /** What the barista does with their hands. */
 export type Act = 'grind' | 'add' | 'disc' | 'pour' | 'stir' | 'wait' | 'heat' | 'press' | 'assemble' | 'serve' | 'milk' | 'pull' | 'spice';
-export type Unit = 'g' | 's' | 'min' | 'ml' | 'pulls';
+export type Unit = 'g' | 's' | 'min' | 'h' | 'ml' | 'pulls';
 
 export interface Run {
   unit: Unit;
@@ -174,6 +174,60 @@ export const METHODS: Record<MethodId, Method> = {
         run: { unit: 'g', from: 60, target: 500, slack: 20, rate: 70, max: 610, under: b('Too little water made it strong and sharp.', 'पानी कम था, इसलिए तेज़ और तीखी बनी।'), over: b('Too much water washed it out.', 'पानी ज़्यादा था, इसलिए फीकी बनी।') } },
       { id: 'drain', act: 'wait', name: b('Let it draw down', 'नीचे उतरने दें'), go: b('Wait for it', 'इंतज़ार करें'), seconds: 4.5, why: b('A flat bed at the end means the water went through evenly.', 'आख़िर में समतल परत का मतलब है पानी बराबर गुज़रा।') },
       serve,
+    ],
+  },
+  v60: {
+    name: b('V60', 'V60'), line: b('Quick, bright and fruity', 'झटपट, चटक और फलों वाली'),
+    bean: 'kenya', grade: 2, dose: 20,
+    tastes: b('Bright and juicy, with blackcurrant and grapefruit.', 'चटक और रसीली, काले करंट और चकोतरे के साथ।'),
+    spice: 'orange',
+    steps: [
+      grind(20, b('Medium, so the water takes about three minutes to run through.', 'मध्यम, ताकि पानी को गुज़रने में लगभग तीन मिनट लगें।')),
+      { id: 'rinse', act: 'pour', name: b('Rinse the paper', 'काग़ज़ धोएँ'), go: b('Rinse', 'धोएँ'), seconds: 3.4, why: b('It sticks the paper to the cone and warms everything up.', 'इससे काग़ज़ कोन से चिपकता है और सब कुछ गर्म हो जाता है।') },
+      { id: 'add', act: 'add', name: b('Add the coffee', 'कॉफ़ी डालें'), go: b('Tip it in', 'डालें'), seconds: 3.2, why: b('The spiral ridges inside let air escape, so the water runs freely.', 'अंदर की घुमावदार धारियों से हवा निकलती है, इसलिए पानी आराम से बहता है।') },
+      spice,
+      { id: 'bloom', act: 'pour', name: b('Bloom', 'ब्लूम'), go: b('Start pouring', 'डालना शुरू करें'), why: b('Just enough to wet it all. Watch it swell and bubble.', 'बस इतना कि सब भीग जाए। इसे फूलते और बुलबुले उठते देखें।'),
+        run: { unit: 'g', target: 45, slack: 7, rate: 12, max: 90, under: b('The bloom was too small to wet all the coffee.', 'ब्लूम में पानी कम था, सारी कॉफ़ी नहीं भीगी।'), over: b('The bloom was flooded, so flavour washed past.', 'ब्लूम में पानी ज़्यादा था, स्वाद बह गया।') } },
+      { id: 'rest', act: 'wait', name: b('Let it bubble', 'बुलबुले उठने दें'), go: b('Start the timer', 'टाइमर शुरू करें'), why: b('About 30 seconds.', 'लगभग 30 सेकंड।'),
+        run: { unit: 's', target: 30, slack: 6, rate: 7, max: 65, under: b('Gas was still escaping and pushed the water away.', 'गैस अभी निकल रही थी और पानी को दूर धकेलती रही।'), over: b('The bed dried out and cooled.', 'परत सूखकर ठंडी हो गई।') } },
+      { id: 'pour', act: 'pour', name: b('Pour in circles', 'गोल-गोल डालें'), go: b('Start pouring', 'डालना शुरू करें'), why: b('A thin, steady stream. The big hole means your pour sets the speed.', 'पतली, एक जैसी धार। नीचे का छेद बड़ा है, इसलिए रफ़्तार आपके हाथ में है।'),
+        run: { unit: 'g', from: 45, target: 320, slack: 14, rate: 46, max: 400, under: b('Too little water made it strong and sharp.', 'पानी कम था, इसलिए तेज़ और तीखी बनी।'), over: b('Too much water washed it out.', 'पानी ज़्यादा था, इसलिए फीकी बनी।') } },
+      { id: 'drain', act: 'wait', name: b('Let it draw down', 'नीचे उतरने दें'), go: b('Wait for it', 'इंतज़ार करें'), seconds: 4, why: b('A flat bed at the end means the water went through evenly.', 'आख़िर में समतल परत का मतलब है पानी बराबर गुज़रा।') },
+      serve,
+    ],
+  },
+  aeropress: {
+    name: b('AeroPress', 'एयरोप्रेस'), line: b('Fast, clean, hard to get wrong', 'तेज़, साफ़, ग़लती की गुंजाइश कम'),
+    bean: 'colombia', grade: 1, dose: 15,
+    tastes: b('Smooth and sweet, with caramel and red apple.', 'मुलायम और मीठी, कैरेमल और लाल सेब के साथ।'),
+    spice: 'cinnamon',
+    steps: [
+      grind(15, b('Finer than for a paper cone. The press does the pushing, so it will not clog.', 'काग़ज़ के कोन से बारीक। दबाव हाथ का होता है, इसलिए यह अटकती नहीं।')),
+      { id: 'add', act: 'add', name: b('Fill the tube', 'ट्यूब भरें'), go: b('Tip it in', 'डालें'), seconds: 3.2, why: b('A paper disc sits in the cap below and keeps the cup clean.', 'नीचे के ढक्कन में काग़ज़ की डिस्क होती है, जो कॉफ़ी को साफ़ रखती है।') },
+      spice,
+      { id: 'pour', act: 'pour', name: b('Pour the water', 'पानी डालें'), go: b('Start pouring', 'डालना शुरू करें'), why: b('Around 88 °C, cooler than most. It keeps things sweet.', 'लगभग 88 °C, बाकी तरीकों से ठंडा। इससे मिठास बनी रहती है।'),
+        run: { unit: 'g', target: 220, slack: 12, rate: 38, max: 270, under: b('Too little water made it heavy and strong.', 'पानी कम था, इसलिए भारी और तेज़ बनी।'), over: b('Too much water made it thin.', 'पानी ज़्यादा था, इसलिए पतली बनी।') } },
+      { id: 'stir', act: 'stir', name: b('Give it a stir', 'चलाएँ'), go: b('Stir', 'चलाएँ'), seconds: 3, why: b('A few turns, so no dry coffee is left on top.', 'कुछ बार घुमाएँ, ताकि ऊपर सूखी कॉफ़ी न रहे।') },
+      { id: 'steep', act: 'wait', name: b('Let it steep', 'भीगने दें'), go: b('Start the timer', 'टाइमर शुरू करें'), why: b('A minute and a half is plenty.', 'डेढ़ मिनट काफ़ी है।'),
+        run: { unit: 's', target: 90, slack: 12, rate: 14, max: 170, under: b('Not enough time, so it tastes sour and weak.', 'समय कम मिला, इसलिए खट्टी और हल्की है।'), over: b('Steeped too long, so it turned bitter.', 'बहुत देर भीगी, इसलिए कड़वी हो गई।') } },
+      { id: 'press', act: 'press', name: b('Press slowly', 'धीरे से दबाएँ'), go: b('Push the plunger', 'प्लंजर दबाएँ'), seconds: 4.6, why: b('Air pushes the coffee through the paper. Stop when it hisses.', 'हवा कॉफ़ी को काग़ज़ से धकेलती है। फुफकार सुनाई दे तो रुकें।') },
+      serve,
+    ],
+  },
+  coldbrew: {
+    name: b('Cold brew', 'कोल्ड ब्रू'), line: b('Slow, sweet, over ice', 'धीमी, मीठी, बर्फ़ पर'),
+    bean: 'brazil', grade: 4, dose: 60,
+    tastes: b('Round and chocolatey, with hardly any bitterness.', 'गोल और चॉकलेट जैसी, कड़वाहट लगभग नहीं।'),
+    spice: 'cinnamon',
+    steps: [
+      grind(60, b('Coarse, because it will sit in water all night.', 'मोटा, क्योंकि यह पूरी रात पानी में रहेगी।')),
+      { id: 'add', act: 'add', name: b('Fill the basket', 'बास्केट भरें'), go: b('Tip it in', 'डालें'), seconds: 3.2, why: b('The fine mesh keeps the grounds together, so there is nothing to strain later.', 'बारीक जाली कॉफ़ी को थामे रखती है, इसलिए बाद में छानना नहीं पड़ता।') },
+      spice,
+      { id: 'pour', act: 'pour', name: b('Pour cold water', 'ठंडा पानी डालें'), go: b('Start pouring', 'डालना शुरू करें'), why: b('Cold water pulls out the sweetness slowly and leaves most of the bitterness behind.', 'ठंडा पानी मिठास धीरे-धीरे निकालता है और ज़्यादातर कड़वाहट छोड़ देता है।'),
+        run: { unit: 'g', target: 700, slack: 35, rate: 120, max: 840, under: b('Too little water made it heavy and strong.', 'पानी कम था, इसलिए भारी और तेज़ बनी।'), over: b('Too much water made it thin.', 'पानी ज़्यादा था, इसलिए पतली बनी।') } },
+      { id: 'steep', act: 'wait', name: b('Leave it overnight', 'रात भर छोड़ दें'), go: b('Good night', 'शुभ रात्रि'), why: b('Sixteen hours in the fridge. Time does what heat usually does.', 'फ़्रिज में सोलह घंटे। जो काम गर्मी करती है, यहाँ समय करता है।'),
+        run: { unit: 'h', target: 16, slack: 2, rate: 2.2, max: 28, under: b('Woken too early, so it is thin and sour.', 'जल्दी निकाल ली, इसलिए पतली और खट्टी है।'), over: b('Left too long, so it tastes woody.', 'बहुत देर छोड़ी, इसलिए लकड़ी जैसा स्वाद है।') } },
+      { ...serve, name: b('Pour over ice', 'बर्फ़ पर डालें'), why: b('It is strong, so let the ice melt a little first.', 'यह तेज़ होती है, पहले बर्फ़ को थोड़ा पिघलने दें।') },
     ],
   },
 };

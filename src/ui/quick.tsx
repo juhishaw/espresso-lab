@@ -10,6 +10,7 @@ import { frothMode, setWand } from '../store/milkRunner';
 import { isServed, useGuest } from '../store/useGuest';
 import { openBrewBar } from '../store/useBrew';
 import { useLab } from '../store/useLab';
+import { useRelax } from '../store/useRelax';
 import { useOrder } from '../store/useOrder';
 import { chooseBean, chooseDrink, pump } from '../store/workflow';
 import { ArtChoice } from './ArtChoice';
@@ -17,6 +18,7 @@ import { DrinkGlyph } from './DrinkGlyph';
 import { Icon } from './icons';
 import { BeanMark } from './panels/BeansPanel';
 import { OrderPicker } from './OrderPicker';
+import { verdictKey } from './Verdict';
 import { SideTabs } from './SideTabs';
 import { RecipeSlider, UseStart } from './panels/EspressoPanel';
 
@@ -40,10 +42,10 @@ export function QuickDrink() {
         <button className="link" aria-haspopup="dialog" onClick={() => setAsking(true)}>{t('changeOrder')}</button>
       </div>
       {asking && <OrderPicker onClose={() => setAsking(false)} />}
-      <div role="group" aria-label={t(side)} className="grid grid-cols-3 gap-1 @lg:grid-cols-6">
+      <div role="group" aria-label={t(side)} className="grid grid-cols-3 gap-x-2">
         {(side === 'hot' ? HOT : COLD).map((id) => (
           <button key={id} className="option flex flex-col items-center px-1 pt-1.5 pb-1" aria-pressed={id === chosen} onClick={() => chooseDrink(id)}>
-            <DrinkGlyph drink={DRINKS[id]} layers={portrait(id)} iced={DRINKS[id].build.includes('ice')} className="glyph h-11 lg:h-14" />
+            <DrinkGlyph drink={DRINKS[id]} layers={portrait(id)} iced={DRINKS[id].build.includes('ice')} className="glyph h-12 lg:h-16" />
             <span className="flex min-h-9 items-center text-center text-[0.9375rem] leading-tight">{DRINKS[id].name[lang]}</span>
           </button>
         ))}
@@ -58,40 +60,52 @@ export function QuickBeans() {
   const chosen = useLab((s) => s.recipe.bean);
   return (
     <div>
-      <div role="group" aria-label={t('station_beans')} className="grid grid-cols-2 gap-1 @lg:grid-cols-3">
+      <div role="group" aria-label={t('station_beans')} className="grid grid-cols-2 gap-x-4">
         {BEAN_IDS.map((id) => (
-          <button key={id} className="option flex items-center gap-2 px-2 py-1.5" aria-pressed={id === chosen} onClick={() => chooseBean(id)}>
+          <button key={id} className="option flex items-center gap-2.5 py-2 lg:py-3" aria-pressed={id === chosen} onClick={() => chooseBean(id)}>
             <BeanMark colour={BEANS[id].colour} />
             <span className="min-w-0 leading-tight">
-              <span className="block truncate font-semibold">{BEANS[id].name[lang]}</span>
+              <span className="display block truncate text-lg leading-tight lg:text-xl">{BEANS[id].name[lang]}</span>
               <span className="block truncate text-sm text-soft">{BEANS[id].roastName[lang]}</span>
             </span>
           </button>
         ))}
       </div>
-      <p className="mt-1.5 leading-snug">{t('tastesOf')} {BEANS[chosen].flavours.map((f) => f[lang]).join(', ')}.</p>
+      <p className="eyebrow mt-3 leading-relaxed"><span className="text-soft">{t('tastesOf')}</span> {BEANS[chosen].flavours.map((f) => f[lang]).join(' · ')}</p>
     </div>
   );
 }
 
 export function QuickEspresso() {
   const t = useT();
+  const relaxed = useRelax((s) => s.on);
+  const lang = useLab((s) => s.lang);
   const phase = useLab((s) => s.phase);
   const result = useLab((s) => s.result);
   const shot = useLab((s) => s.telemetry);
   const goal = useLab((s) => s.recipe.dose * 2);
   if (phase === 'idle')
     return (
-      <div className="grid items-center gap-x-5 @lg:grid-cols-[minmax(0,1fr)_auto]">
-        <RecipeSlider name="grind" unit="µm" spokenUnit="micron" ends={['grindFine', 'grindCoarse']} />
+      <div className="space-y-1">
+        <div className="grid gap-x-8 @md:grid-cols-2">
+          <RecipeSlider name="dose" unit="g" spokenUnit="gram" digits={1} />
+          <RecipeSlider name="grind" unit="µm" spokenUnit="micron" />
+          <RecipeSlider name="temperature" unit="°C" spokenUnit="celsius" digits={1} />
+          <RecipeSlider name="pressure" unit="bar" spokenUnit="bar" digits={1} />
+        </div>
         <UseStart />
       </div>
     );
   if (phase === 'done' && result)
     return (
-      <Verdict title={result.godShot ? t('godShot') : t(result.verdict)} score={result.score}>
-        {t(`tip_${result.tip}`)}
-      </Verdict>
+      <div>
+        <div className="flex items-end justify-between gap-4">
+          <p className="display text-[clamp(2.75rem,15cqw,6rem)]">{t(relaxed ? 'enjoy' : verdictKey(result))}</p>
+          {!relaxed && <p className="shrink-0 text-right leading-none"><span className="eyebrow block text-soft">{t('score')}</span><span className="display steady text-5xl">{result.score}</span></p>}
+        </div>
+        <p className="eyebrow mt-3 leading-relaxed">{result.notes.flavours.map((f) => f[lang]).join(' · ')}</p>
+        {!relaxed && <p className="mt-1.5 leading-snug">{t(`tip_${result.tip}`)}</p>}
+      </div>
     );
   // Coffee keeps dripping after the pump stops, so the cue comes a little early.
   return <Cue goal={`${goal.toFixed(0)} g`} share={shot.yield / (goal - 2)} active={phase === 'brewing'} readings={[`${shot.time.toFixed(1)} s`, `${shot.yield.toFixed(1)} g`]} />;
@@ -99,6 +113,7 @@ export function QuickEspresso() {
 
 export function QuickMilk() {
   const t = useT();
+  const relaxed = useRelax((s) => s.on);
   const lang = useLab((s) => s.lang);
   const { drink, milk, milkState, milkResult, frothing, wand, assisted, setMilk } = useOrder();
   const foam = DRINKS[drink].foam ?? { min: 0, max: 0 };
@@ -122,7 +137,7 @@ export function QuickMilk() {
       </div>
     );
   }
-  if (milkResult) return <Verdict title={MILKS[milk].name[lang]} score={milkResult.score}>{t(`milk_${milkResult.tip}`)}</Verdict>;
+  if (milkResult) return <Verdict title={MILKS[milk].name[lang]} score={milkResult.score}>{t(relaxed ? 'enjoy' : `milk_${milkResult.tip}`)}</Verdict>;
   return (
     <div>
       <div role="group" aria-label={t('milkType')} className="grid grid-cols-4 gap-1">
@@ -204,16 +219,19 @@ export function Hearts({ n }: { n: number }) {
 
 export function Verdict({ title, score, children }: { title: ReactNode; score: number; children: ReactNode }) {
   const t = useT();
+  const relaxed = useRelax((s) => s.on);
   return (
     <div className="flex items-center justify-between gap-5">
       <div className="min-w-0">
-        <p className="text-lg font-semibold">{title}</p>
+        <div className="display mb-1 text-2xl lg:text-3xl">{title}</div>
         <p className="leading-snug">{children}</p>
       </div>
-      <p className="shrink-0 text-right leading-none">
-        <span className="block text-sm text-soft">{t('score')}</span>
-        <span className="steady text-4xl font-semibold">{score}</span>
-      </p>
+      {!relaxed && (
+        <p className="shrink-0 text-right leading-none">
+          <span className="eyebrow block text-soft">{t('score')}</span>
+          <span className="display steady text-5xl">{score}</span>
+        </p>
+      )}
     </div>
   );
 }
@@ -223,12 +241,10 @@ export function Cue({ goal, share, active, calm, readings }: { goal: string; sha
   const t = useT();
   const due = share >= 1;
   return (
-    <div className={`rounded border-2 px-4 py-2.5 ${due && active ? 'border-accent bg-accent text-accent-ink' : 'border-line'}`}>
-      <div className="flex items-baseline justify-between gap-4">
-        <p role="status" className="text-xl font-semibold">{calm ? t('until', { goal }) : !active ? t('finishing') : due ? t('stopNow') : t('waitFor', { goal })}</p>
-        <p className="steady flex gap-4 text-xl font-semibold">{readings.map((r, i) => <span key={i}>{r}</span>)}</p>
-      </div>
-      <div className="mt-2 h-2 bg-raised" aria-hidden="true"><div className={`h-full ${due && active ? 'bg-accent-ink' : 'bg-accent'}`} style={{ width: `${Math.min(100, share * 100)}%` }} /></div>
+    <div className={`cue ${due && active ? 'due' : ''}`}>
+      <p className="display steady flex flex-wrap items-baseline justify-between gap-x-5 text-[clamp(2rem,11cqw,4.5rem)]">{readings.map((r, i) => <span key={i}>{r}</span>)}</p>
+      <div className="track my-2.5" aria-hidden="true"><div style={{ transform: `scaleX(${Math.min(1, share)})` }} /></div>
+      <p role="status" className="text-lg font-semibold">{calm ? t('until', { goal }) : !active ? t('finishing') : due ? t('stopNow') : t('waitFor', { goal })}</p>
     </div>
   );
 }

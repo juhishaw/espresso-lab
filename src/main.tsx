@@ -1,4 +1,6 @@
-import '@fontsource-variable/bodoni-moda/standard.css';
+import '@fontsource-variable/fraunces/opsz.css';
+import '@fontsource-variable/fraunces/opsz-italic.css';
+import '@fontsource-variable/inter/index.css';
 import '@fontsource/rozha-one/devanagari-400.css';
 import '@fontsource/mukta/400.css';
 import '@fontsource/mukta/600.css';

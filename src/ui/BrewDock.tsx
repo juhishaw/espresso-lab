@@ -5,8 +5,10 @@ import { blendOf, GRADES, MAX_SPICES, METHOD_IDS, METHODS, SPICE_IDS, SPICES, ty
 import { beginBrew, chooseMethod, closeBrewBar, finishStep, setAuto, startStep, stepNow, toggleSpice, useBrew } from '../store/useBrew';
 import { useHost } from '../store/useHost';
 import { useLab } from '../store/useLab';
+import { useRelax } from '../store/useRelax';
 import { useOrder } from '../store/useOrder';
 import { Icon } from './icons';
+import { Head } from './Head';
 import { Cue, Verdict } from './quick';
 import { SideTabs } from './SideTabs';
 
@@ -18,23 +20,22 @@ export function BrewDock() {
   const brew = useBrew();
   const { method, step: at, auto, busy, result, spices } = brew;
   const { chill, name } = useHost();
+  const relaxed = useRelax((s) => s.on);
   const blend = blendOf(spices);
   const spec = METHODS[method];
   const step = stepNow(brew);
   const title = at < 0 ? t('brewTitle') : step ? step.name[lang] : t('servedTitle', { drink: spec.name[lang] });
 
   return (
-    <section id="controls" tabIndex={-1} aria-labelledby="station-title" className="dock glass outline-none">
-      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
-        <h2 id="station-title" className="font-display text-[1.5rem] leading-tight">{title}</h2>
+    <section id="controls" tabIndex={-1} aria-labelledby="station-title" className="panel outline-none">
+      <Head no={String(Math.max(0, at + 1)).padStart(2, '0')} title={title}>
         {step && (
-          <p className="flex items-center gap-3 text-soft">
+          <p className="flex items-center gap-3 text-sm text-soft">
             <span className="steady">{t('stepOf', { n: at + 1, total: spec.steps.length })}</span>
-            {!chill && <button className="link" onClick={() => chooseMethod(method)}>{t('leaveBrew')}</button>}
+            {!chill && <button className="link min-h-8!" onClick={() => chooseMethod(method)}>{t('leaveBrew')}</button>}
           </p>
         )}
-      </div>
-      <div className="flex flex-col gap-3 @3xl:grid @3xl:grid-cols-[minmax(0,1fr)_14rem] @3xl:items-end @3xl:gap-6">
+      </Head>
         <div key={at} className="rise min-w-0">
           {at < 0 ? <Choose /> : step ? <Work /> : chill ? (
             <div className="space-y-1 leading-snug">
@@ -42,36 +43,35 @@ export function BrewDock() {
               <p>{spec.tastes[lang]} {blend?.adds[lang]}</p>
               <p className="text-soft">{name ? t('nextCupName', { name }) : t('nextCup')}</p>
             </div>
-          ) : result && <Verdict title={blend ? blend.name[lang] : spec.name[lang]} score={result.score}>{(result.tip ?? spec.tastes)[lang]} {blend?.adds[lang]}</Verdict>}
+          ) : result && <Verdict title={blend ? blend.name[lang] : spec.name[lang]} score={result.score}>{((!relaxed && result.tip) || spec.tastes)[lang]} {blend?.adds[lang]}</Verdict>}
         </div>
-        <div className="moves flex gap-2 @3xl:static @3xl:m-0 @3xl:flex-col-reverse @3xl:bg-transparent @3xl:p-0">
+        <div className="moves flex gap-2">
           {chill ? (
             <>
-              <button className="button-primary flex-1 px-3! @3xl:flex-none" onClick={() => setAuto(false)}>{t('letMeTry')}</button>
-              <button className="button-quiet flex-1 px-3! leading-tight @3xl:flex-none" onClick={closeBrewBar}>{t('leaveChill')}</button>
+              <button className="button-primary flex-1 px-3!" onClick={() => setAuto(false)}>{t('letMeTry')}</button>
+              <button className="button-quiet flex-1 px-3! leading-tight" onClick={closeBrewBar}>{t('leaveChill')}</button>
             </>
           ) : at < 0 ? (
             <>
-              <button className="button-primary flex-1 px-3! @3xl:flex-none" onClick={() => beginBrew(false)}>{t('byHand')}</button>
-              <button className="button-quiet flex-1 px-3! @3xl:flex-none" onClick={() => beginBrew(true)}>{t('autoPilot')}</button>
+              <button className="button-primary flex-1 px-3!" onClick={() => beginBrew(false)}>{t('byHand')}</button>
+              <button className="button-quiet flex-1 px-3!" onClick={() => beginBrew(true)}>{t('autoPilot')}</button>
             </>
           ) : step ? (
             <>
               {busy && step.run && !auto && step.act !== 'grind' ? (
-                <button className="button-primary flex-1 px-3! @3xl:flex-none" onClick={finishStep}>{t('stop')}</button>
+                <button className="button-primary flex-1 px-3!" onClick={finishStep}>{t('stop')}</button>
               ) : (
-                <button className="button-primary flex-1 px-3! @3xl:flex-none" aria-disabled={busy || auto} onClick={() => !auto && startStep()}>{auto ? t('watching') : busy ? t('working') : step.pick && !spices.length ? t('plain') : step.go[lang]}</button>
+                <button className="button-primary flex-1 px-3!" aria-disabled={busy || auto} onClick={() => !auto && startStep()}>{auto ? t('watching') : busy ? t('working') : step.pick && !spices.length ? t('plain') : step.go[lang]}</button>
               )}
-              <button className="button-quiet flex-1 px-3! @3xl:flex-none" onClick={() => setAuto(!auto)}>{t(auto ? 'takeOver' : 'autoPilot')}</button>
+              <button className="button-quiet flex-1 px-3!" onClick={() => setAuto(!auto)}>{t(auto ? 'takeOver' : 'autoPilot')}</button>
             </>
           ) : (
             <>
-              <button className="button-primary flex-1 px-3! @3xl:flex-none" onClick={() => chooseMethod(method)}>{t('brewAnother')}</button>
-              <button className="button-quiet flex-1 px-3! @3xl:flex-none" onClick={closeBrewBar}>{t('toEspressoBar')}</button>
+              <button className="button-primary flex-1 px-3!" onClick={() => chooseMethod(method)}>{t('brewAnother')}</button>
+              <button className="button-quiet flex-1 px-3!" onClick={closeBrewBar}>{t('toEspressoBar')}</button>
             </>
           )}
         </div>
-      </div>
     </section>
   );
 }
@@ -83,10 +83,10 @@ function Choose() {
   return (
     <div>
       <SideTabs side="brew" onSide={(side) => { if (side !== 'brew') { useOrder.setState({ menuSide: side }); closeBrewBar(); } }} />
-      <div role="group" aria-label={t('brewers')} className="grid grid-cols-2 gap-1 @2xl:grid-cols-4">
+      <div role="group" aria-label={t('brewers')} className="grid grid-cols-2 gap-x-4">
         {METHOD_IDS.map((id) => (
-          <button key={id} className="option flex flex-col justify-start px-3 py-2 leading-tight" aria-pressed={id === method} onClick={() => chooseMethod(id)}>
-            <span className="block font-semibold">{METHODS[id].name[lang]}</span>
+          <button key={id} className="option flex flex-col justify-start py-2.5 leading-tight" aria-pressed={id === method} onClick={() => chooseMethod(id)}>
+            <span className="display block text-xl lg:text-2xl">{METHODS[id].name[lang]}</span>
             <span className="block text-sm text-soft">{METHODS[id].line[lang]}</span>
           </button>
         ))}
@@ -169,7 +169,7 @@ const Speck = ({ size }: { size: number }) => (
 
 function Meter({ label, value, share }: { label: string; value: string; share: number }) {
   return (
-    <div className="rounded border-2 border-line px-4 py-2.5">
+    <div className="">
       <div className="flex items-baseline justify-between gap-4"><p role="status" className="text-xl font-semibold">{label}</p><p className="steady text-xl font-semibold">{value}</p></div>
       <div className="mt-2 h-2 bg-raised" aria-hidden="true"><div className="h-full bg-accent" style={{ width: `${Math.min(100, share * 100)}%` }} /></div>
     </div>

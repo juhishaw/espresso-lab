@@ -21,9 +21,12 @@ export const POTS: Record<MethodId, Pot> = {
   filter: { rim: 2.5, open: true, grip: [-0.72, 0.75], spout: [0.62, 1.2], tilt: 1.2, up: 0 },
   moka: { rim: 1.15, grip: [-1.46, 1.75], spout: [0.95, 2.2], tilt: 0.95, up: 0.35 },
   press: { rim: 2.5, grip: [-1.67, 1.3], spout: [0.92, 2.42], tilt: 0.95, up: 0 },
+  v60: { rim: 2.85, open: true, grip: [-0.78, 0.7], spout: [0.86, 1.32], tilt: 1.25, up: 0 },
+  aeropress: { rim: 3.05, open: true, grip: [-0.78, 0.7], spout: [0.86, 1.32], tilt: 1.25, up: 0 },
+  coldbrew: { rim: 2.75, open: true, grip: [-0.8, 1.3], spout: [0.95, 2.72], tilt: 1.05, up: 0 },
   chemex: { rim: 3.15, open: true, grip: [-0.6, 1.75], spout: [0.98, 3.1], tilt: 1.25, up: 0 },
 };
-export const CUP_RIM = (id: MethodId) => (id === 'filter' ? 0.75 : 1.2);
+export const CUP_RIM = (id: MethodId) => (id === 'filter' ? 0.75 : id === 'coldbrew' ? 1.6 : 1.2);
 
 /** The lip of each hand-held tool, from the hand, before tilting. */
 export const LIPS = { kettle: [2.99, 0.32], jug: [1.55, 0.6], jar: [1, 0.2], tumbler: [0.85, 0.75] } as const;
@@ -65,7 +68,7 @@ export function handPose(): Pose {
       return pourOver('jar', over, step.seconds);
     case 'pour': {
       const pose = pourOver('kettle', over, step.seconds);
-      return s.method === 'chemex' ? { ...pose, busy: [0, 0.26, 2.4] } : pose;
+      return s.method === 'chemex' || s.method === 'v60' ? { ...pose, busy: [0, 0.26, 2.4] } : pose;
     }
     case 'milk':
       return pourOver('jug', [BENCH.cup[0], CUP_RIM(s.method), BENCH.cup[2]], step.seconds);
@@ -89,8 +92,9 @@ export function handPose(): Pose {
       return { item: 'paddle', grip: [true, false], look: over, busy: [0.05, 0.32, 7], frames: [{ t: 0, ...REST }, at(0.6, rim + 1.6), at(1, rim + 0.85), at(2.3, rim + 0.85), at(2.6, rim + 1.6), { t: 3, ...REST }] };
     }
     case 'press': {
+      const plunge = PLUNGE[s.method === 'aeropress' ? 'aeropress' : 'press'];
       const at = (t: number, y: number) => ({ t, right: [px, y, pz] as Vec, left: [px + 1.15, 1.3, pz] as Vec, x: 2.9 });
-      return { palms: ['down', 'in'], look: over, frames: [{ t: 0, ...REST }, at(0.8, PLUNGE.up + PLUNGE.rod + 0.35), at(4, PLUNGE.down + PLUNGE.rod + 0.35), { t: 4.6, ...REST }] };
+      return { palms: ['down', 'in'], look: over, frames: [{ t: 0, ...REST }, at(0.8, plunge.up + plunge.rod + 0.35), at(4, plunge.down + plunge.rod + 0.35), { t: 4.6, ...REST }] };
     }
     case 'assemble': {
       // The top half waits past the cup, out of the way.
@@ -110,5 +114,5 @@ export function handPose(): Pose {
   }
 }
 
-/** Height of the French press filter before and after pressing, and the rod above it. */
-export const PLUNGE = { up: 2.25, down: 0.62, rod: 2.15 };
+/** Height of the filter before and after pressing, and of the rod above it. */
+export const PLUNGE = { press: { up: 2.25, down: 0.62, rod: 2.15 }, aeropress: { up: 2.75, down: 1.72, rod: 1.55 } };

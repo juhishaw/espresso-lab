@@ -1,9 +1,10 @@
 /** The barista says hello, asks your name, then asks how you would like to spend your time. */
 import { useState } from 'react';
 import { useT } from '../i18n/useT';
-import { bubble } from '../scene/guestSpot';
 import { startChill } from '../store/useBrew';
 import { NAME_LENGTH, useHost } from '../store/useHost';
+import { setRelax } from '../store/useRelax';
+import { Head } from './Head';
 
 /** What the barista is saying. Also read out by the Announcer. */
 export function useHello(): string {
@@ -18,51 +19,47 @@ export function Intro() {
   const { stage, name, meet } = useHost();
   const says = useHello();
   const [draft, setDraft] = useState(name);
-  bubble.from = 'barista';
 
   return (
-    <>
-      <div ref={(el) => void (bubble.el = el)} className="bubble" style={{ transform: 'translate(12px, 72px)' }}>
-        <p className="text-sm font-semibold text-soft">{t('barista')}</p>
-        <p className="text-lg leading-snug">{says}</p>
-      </div>
-      <section id="controls" tabIndex={-1} aria-labelledby="station-title" className="dock glass outline-none">
-        <h2 id="station-title" className="font-display text-[1.5rem] leading-tight">{t(stage === 'name' ? 'yourName' : 'introChoose')}</h2>
-        {stage === 'name' ? (
-          <form className="flex flex-col gap-2" onSubmit={(e) => { e.preventDefault(); meet(draft); }}>
-            <div className="flex flex-wrap gap-2">
-              <input
-                className="name-field min-w-0 flex-[1_1_12rem]"
-                aria-labelledby="station-title"
-                aria-describedby="name-note"
-                autoComplete="given-name"
-                autoFocus={matchMedia('(pointer: fine)').matches}
-                enterKeyHint="go"
-                maxLength={NAME_LENGTH}
-                placeholder={t('namePlaceholder')}
-                value={draft}
-                onChange={(e) => setDraft(e.target.value)}
-              />
-              <button className="button-primary flex-[1_0_9rem]">{t(draft.trim() ? 'thatsMe' : 'skipName')}</button>
-            </div>
-            <p id="name-note" className="text-sm text-soft">{t('nameNote')}</p>
-          </form>
-        ) : (
-          <>
-            <div className="grid grid-cols-1 gap-2 @md:grid-cols-2">
-              <button className="option border-line! px-4 py-3" onClick={startChill}>
-                <span className="block text-xl leading-tight font-semibold">{t('chill')}</span>
-                <span className="block text-soft">{t('chillLine')}</span>
+    <section id="controls" tabIndex={-1} aria-labelledby="station-title" className="panel outline-none">
+      <figure key={stage} className="rise">
+        <figcaption className="eyebrow mb-2 text-soft">{t('introYour')}</figcaption>
+        <blockquote className="quote">“{says}”</blockquote>
+      </figure>
+      <Head title={t(stage === 'name' ? 'yourName' : 'introChoose')} />
+      {stage === 'name' ? (
+        <form className="flex flex-1 flex-col gap-2" onSubmit={(e) => { e.preventDefault(); meet(draft); }}>
+          <input
+            className="name-field w-full"
+            aria-labelledby="station-title"
+            aria-describedby="name-note"
+            autoComplete="given-name"
+            autoFocus={matchMedia('(pointer: fine)').matches}
+            enterKeyHint="go"
+            maxLength={NAME_LENGTH}
+            placeholder={t('namePlaceholder')}
+            value={draft}
+            onChange={(e) => setDraft(e.target.value)}
+          />
+          <p id="name-note" className="text-sm text-soft">{t('nameNote')}</p>
+          <div className="moves mt-auto grid"><button className="button-primary">{t(draft.trim() ? 'thatsMe' : 'skipName')}</button></div>
+        </form>
+      ) : (
+        <>
+          <div className="rise">
+            {([['chill', 'chillLine', startChill], ['handsOn', 'handsOnLine', () => useHost.setState({ stage: 'in', chill: false })], ['relaxChoice', 'relaxLine', () => { setRelax(true); useHost.setState({ stage: 'in', chill: false }); }]] as const).map(([name, line, go]) => (
+              <button key={name} className="option flex w-full items-center justify-between gap-3 py-2.5 lg:py-4" onClick={go}>
+                <span>
+                  <span className="display block text-2xl lg:text-4xl">{t(name)}</span>
+                  <span className="mt-1 block text-soft">{t(line)}</span>
+                </span>
+                <span aria-hidden="true" className="display text-3xl">→</span>
               </button>
-              <button className="option border-line! px-4 py-3" onClick={() => useHost.setState({ stage: 'in', chill: false })}>
-                <span className="block text-xl leading-tight font-semibold">{t('handsOn')}</span>
-                <span className="block text-soft">{t('handsOnLine')}</span>
-              </button>
-            </div>
-            <button className="link justify-self-start" onClick={() => { setDraft(''); useHost.setState({ stage: 'name' }); }}>{name ? t('notYou', { name }) : t('addName')}</button>
-          </>
-        )}
-      </section>
-    </>
+            ))}
+          </div>
+          <button className="link self-start" onClick={() => { setDraft(''); useHost.setState({ stage: 'name' }); }}>{name ? t('notYou', { name }) : t('addName')}</button>
+        </>
+      )}
+    </section>
   );
 }

@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="en" data-theme="dark">
+<html lang="en" data-theme="light">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="theme-color" content="#130d0a" />
+    <meta name="theme-color" content="#f3ede4" />
     <meta name="description" content="A customer orders, you run the bar. Grind, pull, froth, pour and serve in an interactive 3D coffee bar." />
     <meta property="og:type" content="website" />
     <meta property="og:title" content="The Espresso Lab" />
@@ -17,7 +17,7 @@
       // Apply the saved theme before first paint to avoid a flash. Key matches BRAND.storageKey.
       try {
         const saved = JSON.parse(localStorage.getItem('espresso-lab'))?.state;
-        if (saved?.theme === 'light') document.documentElement.dataset.theme = 'light';
+        if (saved?.theme === 'dark') document.documentElement.dataset.theme = 'dark';
         if (saved?.lang === 'hi') document.documentElement.lang = 'hi';
       } catch {}
     </script>

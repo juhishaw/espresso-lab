@@ -23,7 +23,7 @@ export function FallbackCup({ onRetry }: { onRetry: () => void }) {
   const brew = useBrew();
   const share = brew.active ? Math.max(0, brew.step) / METHODS[brew.method].steps.length : null;
   return (
-    <div className="flex h-full flex-col items-center justify-center gap-3 px-16 pt-36 pb-80 lg:gap-6 lg:pb-64">
+    <div className="flex h-full flex-col items-center justify-center gap-3 p-4 lg:gap-6 lg:p-12">
       {share !== null ? (
         <svg viewBox="0 0 160 200" role="img" aria-label={t('sceneLabel')} className="min-h-0 w-full max-w-72 flex-1">
           <rect x="47" y={176 - share * 112} width="66" height={share * 112} fill="#5a2c14" />

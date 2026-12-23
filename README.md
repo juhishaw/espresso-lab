@@ -1,18 +1,21 @@
 # The Espresso Lab
 
-An interactive 3D coffee bar. A customer walks up and orders. You make the decisions, and a barista grinds, tamps, pulls the shot, froths the milk, adds syrup, pours the art and serves it. Then the customer tastes it and tells you what they think.
+An interactive 3D coffee bar. A customer walks up and orders. You make the decisions, and a tiny barista grinds, tamps, pulls the shot, froths the milk, adds syrup, pours the art and serves it. Then the customer tastes it and tells you what they think.
 
 - **Customers.** Six people, each with a drink and a wish or two: oat milk, a dark roast, not too sweet, a tulip on top. Get it right for five hearts and a tip.
 - **12 drinks.** Hot: espresso, Americano, cappuccino, flat white, latte, mocha. Cold: iced Americano, iced latte, iced caramel macchiato, iced mocha, espresso tonic, shakerato.
 - **6 beans.** Yirgacheffe, Nyeri, Huila, Chikmagalur, Cerrado and Mandheling, from light to dark roast. Each one changes the physics as well as the tasting notes.
 - **4 milks and 6 syrups.** Froth by hand or let the barista guide the wand.
-- **A brew bar.** South Indian filter coffee, moka pot, French press and Chemex. Grind, pour, wait and press by hand, or switch to auto-pilot and watch. You can take over at any step.
+- **A brew bar.** South Indian filter coffee, moka pot, French press, Chemex, V60, AeroPress and cold brew. Grind, pour, wait and press by hand, or switch to auto-pilot and watch. You can take over at any step.
 - **Close-ups with sound.** The hand grinder is filmed from three angles, with crunching beans, pouring water and drips made in code.
 - **Coffee art.** Choose a heart, tulip or rosetta, or pour your own.
-- **A cue to stop.** The dock shows what to wait for, then says "Stop now".
-- **One question at a time.** The bar fills the screen and a small dock holds the next decision. Tap the line under it for a short lesson, or **Details** for everything else.
+- **A cue to stop.** The panel shows what to wait for, then says "Stop now". Behind the machine, a giant bean opens as the shot nears its sweet zone.
+- **Relax mode.** No scores and a slower pace, with rain, café murmur and soft music, all made in code.
+- **A tip jar.** Spend tips on plants, lamps, cups, wall colours, and the barista's clothes and hair.
+- **A scroll intro.** On a first visit only, and you can skip it.
+- **One question at a time.** The bar takes one side of the screen and a quiet panel holds the next decision. Tap the line under it for a short lesson, or **Details** for everything else.
 
-React 19, TypeScript, Vite, React Three Fiber, Tailwind CSS 4 and Zustand. Everything is generated in code, including the barista: no downloaded 3D models, textures or audio files.
+React 19, TypeScript, Vite, React Three Fiber, Tailwind CSS 4, Zustand and GSAP. Everything is generated in code, including the barista: no downloaded 3D models, textures or audio files.
 
 **[Play it in your browser](https://juhishaw.github.io/espresso-lab/)**
 
@@ -32,7 +35,7 @@ npm run dev
 | --- | --- |
 | `npm run dev` | Start the dev server |
 | `npm test` | Run the tests |
-| `npm run sculpt` | Rebuild the barista after editing `src/scene/figure.ts` |
+| `npm run sculpt` | Rebuild the customers after editing `src/scene/figure.ts` |
 | `npm run lint` | Lint with oxlint |
 | `npm run build` | Type-check, then build to `dist/` |
 | `npm run preview` | Serve the production build |
@@ -112,9 +115,10 @@ The guide score compares your cup with a reference poured by the same simulator 
 
 ## How the people work
 
-- **Body.** [`figure.ts`](src/scene/figure.ts) describes the head, clothes and hands as blended distance functions, and `npm run sculpt` turns them into a mesh. The result is saved in `public/barista.bin` (2.2 MB, 1.7 MB gzipped), because building it in the browser took seconds.
-- **Movement.** [`poses.ts`](src/scene/poses.ts) holds keyframes for the hands only. Two-bone inverse kinematics works out the elbows, and the walk, breathing, gaze and blinking are layered on top. A test checks that no pose asks for more than an arm's length.
-- **Customers.** They share the barista's body, with their own hair, clothes, skin tone and height. A small shader moves the mouth, cheeks and brows, so a smile or a frown is one number.
+- **The barista.** [`act.ts`](src/scene/act.ts) works out what the tiny barista should be doing from the state of the game: where to stand, where each hand goes and what face to pull. [`MiniBarista.tsx`](src/scene/MiniBarista.tsx) springs towards it.
+- **Customers' bodies.** [`figure.ts`](src/scene/figure.ts) describes the head, clothes and hands as blended distance functions, and `npm run sculpt` turns them into a mesh. The result is saved in `public/barista.bin` (2.2 MB, 1.7 MB gzipped), because building it in the browser took seconds.
+- **Movement.** [`poses.ts`](src/scene/poses.ts) holds keyframes for the hands and tools.
+- **Looks.** Customers share that body, with their own hair, clothes, skin tone and height. A small shader moves the mouth, cheeks and brows, so a smile or a frown is one number.
 - **Timing.** [`director.ts`](src/store/director.ts) plays one action at a time and then calls the next step, so the order still works without the 3D view.
 
 ## Architecture
@@ -152,24 +156,19 @@ Decisions worth explaining:
 3. **UI colours.** Edit the variables at the top of `src/index.css`. There is one set per theme. Keep body text at 4.5:1 contrast and control outlines at 3:1.
 4. **Fonts.** Install a font (for example `npm i @fontsource/your-font`), import it in `src/main.tsx`, and put it first in `--font-display` or `--font-body`. Keep a Devanagari font in the list for Hindi.
 5. **Icon.** Replace `public/favicon.svg`.
-6. **Cafe lighting.** `MOODS` in `src/scene/Cafe.tsx` holds the wall, counter and light colours for each theme.
+6. **Cafe lighting.** `MOODS` in `src/scene/Cafe.tsx` holds the counter and light colours for each theme. The wall is `--wall` in `src/index.css`.
 
 ## Accessibility
 
 Built to WCAG 2.2 AA. Automated axe-core checks found no violations on any step in either theme, but it has not been tested with real screen reader users.
 
 - Everything works from the keyboard, including latte art (arrow keys and Space).
-- Camera buttons do the same job as dragging and zooming.
+- Camera buttons turn and zoom the view. Scrolling never moves it.
 - Screen readers hear milestones (start, first drops, result), not every tick of the timer.
 - `prefers-reduced-motion` removes the walk, idle movement and camera glide, and calms the steam and stream.
-- Sound is off on every visit until you turn it on.
+- Sound is off on every visit until you turn it on or choose relax mode.
 
 ## Ideas to extend
 
 - **More beans.** Add an entry to `src/model/beans.ts`. The menu, notes and tests pick it up.
-- **V60.** Replace pump pressure with the weight of water above the bed, and let the user control the pour. The Darcy step stays the same. Target about 1:16 in 3 minutes.
-- **French press.** No flow at all: run only the dissolution step in a closed volume, with steep time as the main control.
-- **Moka pot.** Pressure comes from heating water, so the control is the flame. About 1.5 bar, with a sputter at the end.
 - **Share a shot.** Encode the recipe in the URL so friends can try to beat it.
-
-To support several brew methods, give each one its own `step(state, recipe, dt)` with the same `ShotState` shape. The store, graph and scoring can stay as they are.
